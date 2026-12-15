@@ -79,7 +79,7 @@ export function TokenPreview({ design, base, detail, preparing }: TokenPreviewPr
           <p className="text-sm text-muted-foreground">Arraste para girar · role para aproximar</p>
         </div>
         <p className="text-sm text-muted-foreground">
-          {design.sizeMm} × {design.sizeMm} × {height} mm
+          {design.widthMm} × {design.heightMm} × {height} mm
         </p>
       </div>
       <div ref={mountRef} className="relative min-h-0 flex-1">

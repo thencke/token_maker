@@ -4,7 +4,8 @@ import { announcedHeight, initialTokenDesign } from '../../src/domain/token-desi
 describe('initial token design', () => {
   it('starts from the reference defaults', () => {
     expect(initialTokenDesign.shape).toBe('square')
-    expect(initialTokenDesign.sizeMm).toBe(32)
+    expect(initialTokenDesign.widthMm).toBe(32)
+    expect(initialTokenDesign.heightMm).toBe(32)
     expect(initialTokenDesign.thicknessMm).toBe(3)
     expect(initialTokenDesign.mirror).toBe(false)
     expect(initialTokenDesign.activeFace).toBe('principal')

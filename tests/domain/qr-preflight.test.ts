@@ -36,11 +36,11 @@ describe('qr preflight', () => {
   })
 
   it('blocks small modules, weak contrast, light-on-dark detail, and engraving', () => {
-    const ready = evaluateQr(qrDesign({ sizeMm: 80, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 } }))
+    const ready = evaluateQr(qrDesign({ widthMm: 80, heightMm: 80, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 } }))
     expect(ready.canExport).toBe(true)
     expect(ready.contrastRatio).toBeGreaterThanOrEqual(4.5)
 
-    const tiny = evaluateQr(qrDesign({ sizeMm: 18, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 6 } }))
+    const tiny = evaluateQr(qrDesign({ widthMm: 18, heightMm: 18, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 6 } }))
     expect(tiny.canExport).toBe(false)
     expect(tiny.blockers.join(' ')).toMatch(/1\.26|nozzle|module/i)
 
@@ -68,14 +68,16 @@ describe('qr preflight', () => {
   it('warns on a compact quiet zone without blocking, and offers a size up to 80 mm', () => {
     const compact = evaluateQr(
       qrDesign({
-        sizeMm: 80,
+        widthMm: 80,
+        heightMm: 80,
         ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 },
         content: { kind: 'qr', payload: { type: 'link', url: 'https://example.com' }, caption: '', quietZoneModules: 2 },
       }),
     )
     expect(compact.status).toBe('caution')
     expect(compact.canExport).toBe(true)
-    const blocked = evaluateQr(qrDesign({ sizeMm: 18 }))
-    if (blocked.minimumSizeMm !== null) expect(blocked.minimumSizeMm).toBeLessThanOrEqual(80)
+    const blocked = evaluateQr(qrDesign({ widthMm: 18, heightMm: 18 }))
+    if (blocked.minimumWidthMm !== null) expect(blocked.minimumWidthMm).toBeLessThanOrEqual(250)
+    if (blocked.minimumHeightMm !== null) expect(blocked.minimumHeightMm).toBeLessThanOrEqual(250)
   })
 })

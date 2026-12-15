@@ -97,7 +97,8 @@ export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(
     contrastRatio: 1,
     darkOnLight: false,
     moduleSizeMm: null,
-    minimumSizeMm: null,
+    minimumWidthMm: null,
+    minimumHeightMm: null,
   }
   if (face.content.kind !== 'qr') return empty
 
@@ -111,12 +112,14 @@ export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(
   const symbol = encoded.text ? qrSymbol(encoded.text) : null
   const quiet = face.content.quietZoneModules
   const captionScale = face.content.caption.trim() ? 0.82 : 1
-  const inner = Math.max(0.6, design.sizeMm - face.ring.contentPaddingMm * 2)
+  const padding = face.ring.contentPaddingMm
+  const usableWidth = Math.max(0.6, design.widthMm - padding * 2)
+  const usableHeight = Math.max(0.6, design.heightMm - padding * 2)
+  const inner = Math.min(usableWidth, usableHeight)
   const span = symbol ? symbol.modules + quiet * 2 : null
   const moduleSizeMm = span ? (inner * captionScale) / span : null
-  const minimumSizeMm = span
-    ? Math.ceil((minimumModuleMm * span) / captionScale + face.ring.contentPaddingMm * 2)
-    : null
+  const minimumWidthMm = span ? suggestedAxis(design.widthMm, usableWidth, span, captionScale, padding) : null
+  const minimumHeightMm = span ? suggestedAxis(design.heightMm, usableHeight, span, captionScale, padding) : null
 
   if (face.featureStyle === 'engraved') {
     blockers.push('Engraved QR codes rely on shadows instead of filament contrast; use Raised or Flush.')
@@ -143,8 +146,22 @@ export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(
     contrastRatio,
     darkOnLight,
     moduleSizeMm,
-    minimumSizeMm: minimumSizeMm !== null && minimumSizeMm <= 80 ? minimumSizeMm : null,
+    minimumWidthMm,
+    minimumHeightMm,
   }
+}
+
+function suggestedAxis(
+  faceMeasure: number,
+  usable: number,
+  span: number,
+  captionScale: number,
+  padding: number,
+): number | null {
+  if ((usable * captionScale) / span >= minimumModuleMm) return null
+  const suggested = Math.ceil((minimumModuleMm * span) / captionScale + padding * 2)
+  if (suggested > 250 || suggested <= faceMeasure) return null
+  return suggested
 }
 
 const faceLabels: Record<FaceSide, string> = {

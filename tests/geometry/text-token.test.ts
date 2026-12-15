@@ -24,8 +24,8 @@ describe('text tokens', () => {
   })
 
   it('uses size as the token diameter, not the artwork size', async () => {
-    const small = await buildToken(design({ shape: 'circle', sizeMm: 32, content: { kind: 'text', label: '+50', font: 'sans' } }))
-    const large = await buildToken(design({ shape: 'circle', sizeMm: 50, content: { kind: 'text', label: '+50', font: 'sans' } }))
+    const small = await buildToken(design({ shape: 'circle', widthMm: 32, heightMm: 32, content: { kind: 'text', label: '+50', font: 'sans' } }))
+    const large = await buildToken(design({ shape: 'circle', widthMm: 50, heightMm: 50, content: { kind: 'text', label: '+50', font: 'sans' } }))
     const smallBody = geometryBounds(small.base)
     const largeBody = geometryBounds(large.base)
     expect(smallBody.maxX - smallBody.minX).toBeCloseTo(32, 0)
@@ -37,7 +37,8 @@ describe('text tokens', () => {
     const solids = await buildToken(
       design({
         shape: 'hexagon',
-        sizeMm: 25,
+        widthMm: 25,
+        heightMm: 25,
         content: { kind: 'text', label: '+5', font: 'sans' },
       }),
     )

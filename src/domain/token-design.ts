@@ -102,7 +102,9 @@ export interface FaceDesign {
 
 export interface TokenDesign {
   shape: Shape
-  sizeMm: number
+  widthMm: number
+  heightMm: number
+  cornerRadiusMm: number
   thicknessMm: number
   baseColor: FilamentColor
   detailColor: FilamentColor
@@ -120,7 +122,8 @@ export interface QrPreflight {
   contrastRatio: number
   darkOnLight: boolean
   moduleSizeMm: number | null
-  minimumSizeMm: number | null
+  minimumWidthMm: number | null
+  minimumHeightMm: number | null
 }
 
 export interface ExportResult {
@@ -148,7 +151,9 @@ const initialOpposite: FaceDesign = {
 
 export const initialTokenDesign: TokenDesign = {
   shape: 'square',
-  sizeMm: 32,
+  widthMm: 32,
+  heightMm: 32,
+  cornerRadiusMm: 0,
   thicknessMm: 3,
   baseColor: { name: 'Black', hex: '#000000' },
   detailColor: { name: 'Jade White', hex: '#FFFFFF' },

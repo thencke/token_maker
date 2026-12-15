@@ -7,7 +7,8 @@ function circle(label: string): TokenDesign {
   return {
     ...initialTokenDesign,
     shape: 'circle',
-    sizeMm: 32,
+    widthMm: 32,
+    heightMm: 32,
     principal: { ...initialTokenDesign.principal, content: { kind: 'text', label, font: 'sans' } },
   }
 }

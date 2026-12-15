@@ -3,27 +3,42 @@ import { Label } from '@/components/ui/label'
 import { commitSize, commitThickness } from '../../domain/validate'
 
 interface MeasureControlsProps {
-  sizeMm: number
+  widthMm: number
+  heightMm: number
   thicknessMm: number
-  onSize: (sizeMm: number) => void
+  onWidth: (widthMm: number) => void
+  onHeight: (heightMm: number) => void
   onThickness: (thicknessMm: number) => void
 }
 
-export function MeasureControls({ sizeMm, thicknessMm, onSize, onThickness }: MeasureControlsProps) {
+export function MeasureControls({ widthMm, heightMm, thicknessMm, onWidth, onHeight, onThickness }: MeasureControlsProps) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-3 gap-3">
       <div className="grid gap-2">
-        <Label htmlFor="token-size">Diâmetro</Label>
+        <Label htmlFor="token-width">Largura</Label>
         <Input
-          id="token-size"
+          id="token-width"
           type="number"
           min={18}
-          max={80}
+          max={250}
           step={1}
-          value={sizeMm}
-          onChange={(event) => onSize(commitSize(sizeMm, Number(event.target.value)))}
+          value={widthMm}
+          onChange={(event) => onWidth(commitSize(widthMm, Number(event.target.value)))}
         />
-        <p className="text-xs text-muted-foreground">Diâmetro da ficha, de 18 a 80 mm</p>
+        <p className="text-xs text-muted-foreground">18 a 250 mm, o lado da mesa</p>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="token-height">Altura</Label>
+        <Input
+          id="token-height"
+          type="number"
+          min={18}
+          max={250}
+          step={1}
+          value={heightMm}
+          onChange={(event) => onHeight(commitSize(heightMm, Number(event.target.value)))}
+        />
+        <p className="text-xs text-muted-foreground">Altura da face, 18 a 250 mm</p>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="token-thickness">Espessura</Label>

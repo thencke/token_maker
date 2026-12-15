@@ -19,7 +19,7 @@ import {
   type TextContent,
   type TokenDesign,
 } from '../domain/token-design'
-import { commitDesign, commitSize, commitThickness, isRingValid } from '../domain/validate'
+import { commitCornerRadius, commitDesign, commitSize, commitThickness, isRingValid, maxCornerRadius } from '../domain/validate'
 import { buildThreemf } from '../export/bambu-3mf'
 import { downloadBlob } from '../export/download'
 import { exportFilename } from '../export/filenames'
@@ -161,7 +161,18 @@ export function MakerScreen() {
             <h1 className="text-2xl font-bold">Crie fichas, moedas e tokens</h1>
             <p className="mt-2 text-sm text-muted-foreground">Escolha o formato, o conteúdo, o acabamento e as cores, e baixe o modelo.</p>
           </div>
-          <ShapeControls shape={design.shape} onChange={(shape: Shape) => update({ ...design, shape })} />
+          <ShapeControls
+            shape={design.shape}
+            cornerRadiusMm={design.cornerRadiusMm}
+            maxCornerRadiusMm={maxCornerRadius(design.widthMm, design.heightMm)}
+            onChange={(shape: Shape) => update({ ...design, shape })}
+            onCornerRadius={(cornerRadiusMm) =>
+              update({
+                ...design,
+                cornerRadiusMm: commitCornerRadius(design.cornerRadiusMm, cornerRadiusMm, design.widthMm, design.heightMm),
+              })
+            }
+          />
           <FaceControls
             mirror={design.mirror}
             activeFace={design.activeFace}
@@ -184,7 +195,8 @@ export function MakerScreen() {
               content={editingFace.content}
               preflight={preflight}
               onChange={(content: QrContent) => editFace({ content })}
-              onApplyMinimumSize={(sizeMm) => update({ ...design, sizeMm: commitSize(design.sizeMm, sizeMm) })}
+              onApplyWidth={(widthMm) => update({ ...design, widthMm: commitSize(design.widthMm, widthMm) })}
+              onApplyHeight={(heightMm) => update({ ...design, heightMm: commitSize(design.heightMm, heightMm) })}
             />
           ) : null}
           {editingFace.content.kind === 'svg' ? (
@@ -206,9 +218,11 @@ export function MakerScreen() {
             />
           ) : null}
           <MeasureControls
-            sizeMm={design.sizeMm}
+            widthMm={design.widthMm}
+            heightMm={design.heightMm}
             thicknessMm={design.thicknessMm}
-            onSize={(sizeMm) => update({ ...design, sizeMm: commitSize(design.sizeMm, sizeMm) })}
+            onWidth={(widthMm) => update({ ...design, widthMm: commitSize(design.widthMm, widthMm) })}
+            onHeight={(heightMm) => update({ ...design, heightMm: commitSize(design.heightMm, heightMm) })}
             onThickness={(thicknessMm) => update({ ...design, thicknessMm: commitThickness(design.thicknessMm, thicknessMm) })}
           />
           <RingControls ring={editingFace.ring} onChange={updateRing} />

@@ -19,31 +19,35 @@ const curveSteps = 8
 const loadedFonts = new Map<string, Promise<opentype.Font>>()
 let sansFont: Promise<opentype.Font> | null = null
 
-export function sansContours(label: string, boxMm?: number): Promise<Vec2[][]> {
+export function sansContours(label: string, boxWidth?: number, boxHeight?: number): Promise<Vec2[][]> {
   sansFont ??= fontBytes('NotoSans-Regular.ttf', notoSansUrl).then((buffer) => opentype.parse(buffer))
-  return sansFont.then((font) => (boxMm === undefined ? lineContours(font, label) : wrappedContours(font, label, boxMm)))
+  return sansFont.then((font) =>
+    boxWidth === undefined || boxHeight === undefined ? lineContours(font, label) : wrappedContours(font, label, boxWidth, boxHeight),
+  )
 }
 
-export async function displayContours(label: string, font: DisplayFont, boxMm?: number): Promise<Vec2[][]> {
+export async function displayContours(label: string, font: DisplayFont, boxWidth?: number, boxHeight?: number): Promise<Vec2[][]> {
   const parsed = await loadDisplayFont(font)
-  return boxMm === undefined ? lineContours(parsed, label) : wrappedContours(parsed, label, boxMm)
+  return boxWidth === undefined || boxHeight === undefined
+    ? lineContours(parsed, label)
+    : wrappedContours(parsed, label, boxWidth, boxHeight)
 }
 
 function lineContours(font: opentype.Font, label: string): Vec2[][] {
   return contoursFromPath(font.getPath(label, 0, 0, 72))
 }
 
-function wrappedContours(font: opentype.Font, label: string, boxMm: number): Vec2[][] {
-  const fontSize = boxMm * 0.45
+function wrappedContours(font: opentype.Font, label: string, boxWidth: number, boxHeight: number): Vec2[][] {
+  const fontSize = Math.min(boxWidth, boxHeight) * 0.45
   const em = font.unitsPerEm > 0 ? ((font.ascender - font.descender) / font.unitsPerEm) * fontSize : fontSize
   const lineHeight = (em > 0 ? em : fontSize) * 1.12
-  const lines = wrapLines(font, label, fontSize, boxMm)
+  const lines = wrapLines(font, label, fontSize, boxWidth)
   const contours = lines.flatMap((line, index) => {
     if (!line) return []
     const width = font.getAdvanceWidth(line, fontSize)
     return contoursFromPath(font.getPath(line, -width / 2, index * lineHeight, fontSize))
   })
-  return growToFit(contours, boxMm)
+  return growToFit(contours, boxWidth, boxHeight)
 }
 
 function wrapLines(font: opentype.Font, label: string, fontSize: number, maxWidth: number): string[] {
@@ -69,7 +73,7 @@ function wrapLines(font: opentype.Font, label: string, fontSize: number, maxWidt
   return lines
 }
 
-function growToFit(contours: Vec2[][], boxMm: number): Vec2[][] {
+function growToFit(contours: Vec2[][], boxWidth: number, boxHeight: number): Vec2[][] {
   const points = contours.flat()
   if (points.length === 0) return []
   const xs = points.map((point) => point[0])
@@ -80,7 +84,7 @@ function growToFit(contours: Vec2[][], boxMm: number): Vec2[][] {
   const maxY = Math.max(...ys)
   const width = Math.max(maxX - minX, 0.001)
   const height = Math.max(maxY - minY, 0.001)
-  const grow = Math.min(boxMm / width, boxMm / height)
+  const grow = Math.min(boxWidth / width, boxHeight / height)
   const scale = grow > 1 ? grow : 1
   const centerX = (minX + maxX) / 2
   const centerY = (minY + maxY) / 2

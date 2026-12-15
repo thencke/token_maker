@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import projectSettings from '../assets/bambu-project-template/project_settings.json'
 import type { TokenDesign } from '../domain/token-design'
 
-const bedOffset = 120
+const bedCenterMm = 125
 
 export function buildThreemf(design: TokenDesign, base: BufferGeometry, detail: BufferGeometry): Blob {
   const settings = {
@@ -45,8 +45,8 @@ function objectXml(id: number, name: string, geometry: BufferGeometry): string {
   for (let index = 0; index < position.count; index += 3) {
     const start = vertices.length
     for (let offset = 0; offset < 3; offset += 1) {
-      const x = (position.getX(index + offset) + bedOffset).toFixed(5)
-      const y = (position.getY(index + offset) + bedOffset).toFixed(5)
+      const x = (position.getX(index + offset) + bedCenterMm).toFixed(5)
+      const y = (position.getY(index + offset) + bedCenterMm).toFixed(5)
       const z = position.getZ(index + offset).toFixed(5)
       vertices.push(`<vertex x="${x}" y="${y}" z="${z}"/>`)
     }

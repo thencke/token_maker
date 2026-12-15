@@ -7,20 +7,20 @@ import { emojiRectangles } from './emoji'
 import { iconSvgs } from './icons'
 import type { Vec2 } from './profiles'
 
-export async function contentContours(content: Content, boxMm: number): Promise<Vec2[][]> {
+export async function contentContours(content: Content, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
   switch (content.kind) {
     case 'text': {
       if (!content.label.trim()) return []
-      return textContours(content.label, content.font, boxMm)
+      return textContours(content.label, content.font, boxWidth, boxHeight)
     }
     case 'icon':
-      if (content.emoji.trim()) return fitContours(await emojiRectangles(content.emoji), boxMm, boxMm)
-      return fitContours(svgContours(iconSvgs[content.icon]), boxMm, boxMm)
+      if (content.emoji.trim()) return fitContours(await emojiRectangles(content.emoji), boxWidth, boxHeight)
+      return fitContours(svgContours(iconSvgs[content.icon]), boxWidth, boxHeight)
     case 'svg':
       if (!content.svgText.trim()) return []
-      return fitContours(svgContours(content.svgText), boxMm, boxMm)
+      return fitContours(svgContours(content.svgText), boxWidth, boxHeight)
     case 'qr':
-      return fitContours(await qrContours(content, boxMm), boxMm, boxMm)
+      return fitContours(await qrContours(content, boxWidth, boxHeight), boxWidth, boxHeight)
     default: {
       const unreachable: never = content
       return unreachable
@@ -28,17 +28,17 @@ export async function contentContours(content: Content, boxMm: number): Promise<
   }
 }
 
-async function textContours(label: string, font: TextFont, boxMm: number): Promise<Vec2[][]> {
+async function textContours(label: string, font: TextFont, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
   switch (font) {
     case 'dots':
-      return dotContours(label, boxMm)
+      return dotContours(label, boxWidth, boxHeight)
     case 'sans':
-      return sansContours(label, boxMm)
+      return sansContours(label, boxWidth, boxHeight)
     case 'lobster':
     case 'luckiest-guy':
     case 'margarine':
     case 'uncial-antiqua':
-      return displayContours(label, font, boxMm)
+      return displayContours(label, font, boxWidth, boxHeight)
     default: {
       const unreachable: never = font
       return unreachable
@@ -46,8 +46,8 @@ async function textContours(label: string, font: TextFont, boxMm: number): Promi
   }
 }
 
-async function dotContours(label: string, boxMm: number): Promise<Vec2[][]> {
-  return rasterCircles(await sansContours(label), boxMm / 14)
+async function dotContours(label: string, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
+  return rasterCircles(await sansContours(label, boxWidth, boxHeight), Math.min(boxWidth, boxHeight) / 14)
 }
 
 function svgContours(source: string): Vec2[][] {
@@ -61,12 +61,13 @@ function svgContours(source: string): Vec2[][] {
   return contours
 }
 
-async function qrContours(content: QrContent, boxMm: number): Promise<Vec2[][]> {
+async function qrContours(content: QrContent, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
   const encoded = encodeQrPayload(content.payload)
   const symbol = encoded.text ? qrSymbol(encoded.text) : null
   if (!symbol) return []
   const quiet = content.quietZoneModules
   const span = symbol.modules + quiet * 2
+  const boxMm = Math.min(boxWidth, boxHeight)
   const caption = content.caption.trim()
   const qrSize = caption ? boxMm * 0.82 : boxMm
   const module = qrSize / span

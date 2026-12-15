@@ -10,10 +10,11 @@ interface QrControlsProps {
   content: QrContent
   preflight: QrPreflight
   onChange: (content: QrContent) => void
-  onApplyMinimumSize: (sizeMm: number) => void
+  onApplyWidth: (widthMm: number) => void
+  onApplyHeight: (heightMm: number) => void
 }
 
-export function QrControls({ content, preflight, onChange, onApplyMinimumSize }: QrControlsProps) {
+export function QrControls({ content, preflight, onChange, onApplyWidth, onApplyHeight }: QrControlsProps) {
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-3 gap-2">
@@ -69,9 +70,14 @@ export function QrControls({ content, preflight, onChange, onApplyMinimumSize }:
         {preflight.cautions.map((message) => (
           <p key={message}>{message}</p>
         ))}
-        {preflight.minimumSizeMm && preflight.moduleSizeMm !== null && preflight.moduleSizeMm < 1.26 ? (
-          <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => onApplyMinimumSize(preflight.minimumSizeMm ?? 18)}>
-            Aplicar {preflight.minimumSizeMm} mm
+        {preflight.minimumWidthMm ? (
+          <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => onApplyWidth(preflight.minimumWidthMm ?? 18)}>
+            Aplicar largura {preflight.minimumWidthMm} mm
+          </Button>
+        ) : null}
+        {preflight.minimumHeightMm ? (
+          <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => onApplyHeight(preflight.minimumHeightMm ?? 18)}>
+            Aplicar altura {preflight.minimumHeightMm} mm
           </Button>
         ) : null}
       </div>

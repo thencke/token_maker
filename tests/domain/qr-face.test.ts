@@ -13,7 +13,8 @@ function piece(oppositePadding: number, principalPadding: number): TokenDesign {
   }
   return {
     ...initialTokenDesign,
-    sizeMm: 80,
+    widthMm: 80,
+    heightMm: 80,
     baseColor: filamentByHex('#FFFFFF') ?? initialTokenDesign.baseColor,
     detailColor: filamentByHex('#000000') ?? initialTokenDesign.detailColor,
     principal: {

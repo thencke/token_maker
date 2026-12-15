@@ -31,10 +31,10 @@ describe('text characters', () => {
   })
 
   it('wraps at spaces and lets a long word pass the edge', async () => {
-    const wrapped = bounds(await sansContours('AA AA AA AA', 12))
-    const single = bounds(await sansContours('AAAAAAAA', 12))
+    const wrapped = bounds(await sansContours('AA AA AA AA', 12, 12))
+    const single = bounds(await sansContours('AAAAAAAA', 12, 12))
     expect(wrapped.height).toBeGreaterThan(single.height)
-    const longWord = bounds(await sansContours('Supercalifragilistic', 8))
+    const longWord = bounds(await sansContours('Supercalifragilistic', 8, 8))
     expect(longWord.width).toBeGreaterThan(8)
   })
 })

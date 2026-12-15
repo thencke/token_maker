@@ -24,7 +24,7 @@ O designer deixa de usar um único tamanho para a face. Informa a largura e a al
 2. **Given** o contorno quadrado, **When** o designer informa largura 48 mm e altura da face 24 mm, **Then** a pré-visualização e o arquivo baixado são um retângulo de 48 mm por 24 mm.
 3. **Given** o contorno circular, **When** o designer informa largura 40 mm e altura da face 22 mm, **Then** a pré-visualização e o arquivo baixado são um oval de 40 mm por 22 mm.
 4. **Given** largura e altura da face iguais, **When** o designer observa a peça, **Then** o contorno volta a ser o simétrico de hoje para aquele formato.
-5. **Given** uma das duas medidas vazia, negativa ou fora de 18 mm a 80 mm, **When** o designer confirma o valor, **Then** essa medida permanece no último valor válido e a outra medida não muda.
+5. **Given** uma das duas medidas vazia, negativa ou fora de 18 mm a 250 mm, **When** o designer confirma o valor, **Then** essa medida permanece no último valor válido e a outra medida não muda.
 
 ---
 
@@ -51,12 +51,12 @@ O designer confere um código ou um texto longo numa face que não é quadrada. 
 
 **Why this priority**: A face alongada já vale sem código. Estas regras evitam um código ilegível e preservam o texto longo que a ferramenta já aceita.
 
-**Independent Test**: Num oval de 80 mm por 18 mm, tentar um código e ver o bloqueio se o módulo não couber. Num retângulo de 48 mm por 32 mm, escrever uma frase com espaços e ver a quebra pela largura.
+**Independent Test**: Num oval de 250 mm por 18 mm, tentar um código e ver o bloqueio se o módulo não couber. Num retângulo de 48 mm por 32 mm, escrever uma frase com espaços e ver a quebra pela largura.
 
 **Acceptance Scenarios**:
 
 1. **Given** um código na face, **When** a área útil deixa de ser quadrada, **Then** a verificação usa essa área retangular. O módulo precisa caber na largura útil e na altura útil.
-2. **Given** um código reprovado porque um dos lados é curto demais, **When** o tamanho sugerido ainda cabe em 80 mm, **Then** o designer pode aplicar esse tamanho ao lado que impede a leitura. Se o lado exigido passar de 80 mm, a ferramenta não oferece aplicá-lo.
+2. **Given** um código reprovado porque um dos lados é curto demais, **When** o tamanho sugerido ainda cabe em 250 mm, **Then** o designer pode aplicar esse tamanho ao lado que impede a leitura. Se o lado exigido passar de 250 mm, a ferramenta não oferece aplicá-lo.
 3. **Given** um texto com espaços, **When** a linha não cabe na largura útil, **Then** a quebra ocorre no espaço. Uma palavra sem espaço que ainda passe da borda continua na peça.
 4. **Given** a espessura e o relevo já escolhidos, **When** só a largura ou a altura da face muda, **Then** a altura total anunciada não muda por causa dessas duas medidas.
 
@@ -64,8 +64,8 @@ O designer confere um código ou um texto longo numa face que não é quadrada. 
 
 ### Edge Cases
 
-- Largura 18 mm e altura da face 80 mm, e o inverso, produzem uma face válida e alongada.
-- Os dois campos rejeitam, cada um, valor vazio, não numérico, negativo ou fora de 18 mm a 80 mm, sem alterar o outro campo.
+- Largura 18 mm e altura da face 250 mm, e o inverso, produzem uma face válida e alongada.
+- Os dois campos rejeitam, cada um, valor vazio, não numérico, negativo ou fora de 18 mm a 250 mm, sem alterar o outro campo.
 - Voltar as duas medidas para o mesmo número restaura o contorno simétrico daquele formato.
 - Anel, recuo e afastamento continuam limitados para não cruzar a área útil. Numa face estreita, o anel não sai da borda.
 - Texto que passa da borda depois da quebra nos espaços permanece visível na peça.
@@ -77,7 +77,7 @@ O designer confere um código ou um texto longo numa face que não é quadrada. 
 ### Functional Requirements
 
 - **FR-001**: A ferramenta MUST permitir informar a largura da face e a altura da face como duas medidas independentes, em milímetros.
-- **FR-002**: Cada medida MUST aceitar de 18 mm a 80 mm, em passos de 1 mm. O valor inicial de cada uma MUST ser 32 mm.
+- **FR-002**: Cada medida MUST aceitar de 18 mm a 250 mm, em passos de 1 mm. O valor inicial de cada uma MUST ser 32 mm.
 - **FR-003**: Com as duas medidas iguais, a peça MUST continuar simétrica, como a ficha atual do mesmo contorno e da mesma medida.
 - **FR-004**: Com o contorno quadrado e medidas diferentes, a peça MUST ser um retângulo com essas duas medidas. Com o contorno circular e medidas diferentes, a peça MUST ser um oval com essas duas medidas.
 - **FR-005**: Triângulo, pentágono, hexágono, heptágono e octágono MUST ocupar o retângulo formado pela largura e pela altura da face.
@@ -87,7 +87,7 @@ O designer confere um código ou um texto longo numa face que não é quadrada. 
 - **FR-009**: Texto, ícone, código e desenho MUST permanecer na área útil das duas faces. As duas faces MUST compartilhar a mesma largura e a mesma altura de face.
 - **FR-010**: No texto, a quebra de linha MUST ocorrer nos espaços para caber na largura útil. Uma palavra sem espaço que ultrapasse a borda MUST continuar na peça. O campo de texto MUST NOT limitar a quantidade de caracteres.
 - **FR-011**: A verificação de um código MUST usar a área útil retangular. O módulo MUST caber na largura útil e na altura útil. As demais regras de bloqueio do código MUST permanecer as atuais.
-- **FR-012**: Quando o tamanho sugerido para destravar o código couber em 80 mm, a ferramenta MUST permitir aplicá-lo à medida que impede a leitura. Um tamanho acima de 80 mm MUST NOT ser oferecido.
+- **FR-012**: Quando o tamanho sugerido para destravar o código couber em 250 mm, a ferramenta MUST permitir aplicá-lo à medida que impede a leitura. Um tamanho acima de 250 mm MUST NOT ser oferecido.
 - **FR-013**: Valor inválido numa medida MUST deixar essa medida no último valor válido e MUST NOT alterar a outra medida.
 
 ### Key Entities
@@ -110,7 +110,7 @@ O designer confere um código ou um texto longo numa face que não é quadrada. 
 ## Assumptions
 
 - "Altura" no pedido é a segunda medida da face, o lado que hoje acompanha a largura nos 32 mm. A espessura e a altura total do relevo continuam como estão.
-- Cada eixo reutiliza a faixa já usada pelo tamanho único: 18 mm a 80 mm, de 1 em 1 mm, começando em 32 mm.
+- A largura e a altura da face vão de 18 mm a 250 mm, de 1 em 1 mm, começando em 32 mm. O teto de 250 mm é o lado da mesa de impressão. A espessura permanece de 1,6 mm a 8 mm.
 - Não entram contornos novos na lista. Retângulo e oval são o quadrado e o círculo com medidas diferentes. Os outros cinco contornos apenas se esticam para o mesmo retângulo.
 - Largura e altura da face são da peça inteira. As duas faces, o anel e o modo espelho usam essas mesmas medidas.
 - O texto longo continua quebrando nos espaços e pode passar da borda, como na ferramenta atual. A largura útil passa a ser a referência dessa quebra.
