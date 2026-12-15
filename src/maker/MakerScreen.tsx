@@ -164,12 +164,18 @@ export function MakerScreen() {
           <ShapeControls
             shape={design.shape}
             cornerRadiusMm={design.cornerRadiusMm}
-            maxCornerRadiusMm={maxCornerRadius(design.widthMm, design.heightMm)}
+            maxCornerRadiusMm={maxCornerRadius(design.widthMm, design.heightMm, design.shape)}
             onChange={(shape: Shape) => update({ ...design, shape })}
             onCornerRadius={(cornerRadiusMm) =>
               update({
                 ...design,
-                cornerRadiusMm: commitCornerRadius(design.cornerRadiusMm, cornerRadiusMm, design.widthMm, design.heightMm),
+                cornerRadiusMm: commitCornerRadius(
+                  design.cornerRadiusMm,
+                  cornerRadiusMm,
+                  design.widthMm,
+                  design.heightMm,
+                  design.shape,
+                ),
               })
             }
           />

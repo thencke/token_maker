@@ -12,7 +12,7 @@ import {
 } from '../domain/token-design'
 import { contentContours } from './content-shapes'
 import { manifoldKernel, releaseManifold } from './manifold'
-import { mirrorPointsX, profilePoints, type Vec2 } from './profiles'
+import { mirrorPointsX, offsetTriangle, profilePoints, type Vec2 } from './profiles'
 
 export interface TokenSolids {
   base: BufferGeometry
@@ -185,6 +185,7 @@ function insetProfile(
   insetMm: number,
   cornerRadiusMm: number,
 ): Vec2[] {
+  if (shape === 'triangle') return offsetTriangle(widthMm, heightMm, insetMm, cornerRadiusMm)
   return profilePoints(
     shape,
     Math.max(widthMm - insetMm * 2, 0.4),

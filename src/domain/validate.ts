@@ -1,4 +1,5 @@
-import { resolvedFace, type Ring, type TokenDesign } from './token-design'
+import { maxCornerRadiusFor } from '../geometry/profiles'
+import { resolvedFace, type Ring, type Shape, type TokenDesign } from './token-design'
 
 export function sanitizeText(value: string, maxLength: number): string {
   return [...value].slice(0, maxLength).join('')
@@ -39,18 +40,30 @@ export function commitThickness(current: number, next: number): number {
   return isValidThickness(next) ? next : current
 }
 
-export function maxCornerRadius(widthMm: number, heightMm: number): number {
-  return Math.min(widthMm, heightMm) / 2
+export function maxCornerRadius(widthMm: number, heightMm: number, shape: Shape = 'square'): number {
+  return maxCornerRadiusFor(shape, widthMm, heightMm)
 }
 
-export function commitCornerRadius(current: number, next: number, widthMm: number, heightMm: number): number {
+export function commitCornerRadius(
+  current: number,
+  next: number,
+  widthMm: number,
+  heightMm: number,
+  shape: Shape = 'square',
+): number {
   if (!Number.isFinite(next) || next < 0) return current
-  return Math.min(next, maxCornerRadius(widthMm, heightMm))
+  return Math.min(next, maxCornerRadius(widthMm, heightMm, shape))
 }
 
 export function commitDesign(current: TokenDesign, next: TokenDesign): TokenDesign {
   if (!isValidSize(next.widthMm) || !isValidSize(next.heightMm) || !isValidThickness(next.thicknessMm)) return current
   if (!isRingValid(next)) return current
-  const cornerRadiusMm = commitCornerRadius(current.cornerRadiusMm, next.cornerRadiusMm, next.widthMm, next.heightMm)
+  const cornerRadiusMm = commitCornerRadius(
+    current.cornerRadiusMm,
+    next.cornerRadiusMm,
+    next.widthMm,
+    next.heightMm,
+    next.shape,
+  )
   return { ...next, cornerRadiusMm }
 }

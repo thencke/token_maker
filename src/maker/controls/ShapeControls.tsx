@@ -39,7 +39,7 @@ export function ShapeControls({ shape, cornerRadiusMm, maxCornerRadiusMm, onChan
           </Button>
         ))}
       </div>
-      {shape === 'square' ? (
+      {shape === 'square' || shape === 'triangle' ? (
         <div className="mt-2 flex items-center justify-between gap-3">
           <Label htmlFor="token-corner-radius">Raio do canto</Label>
           <Input
