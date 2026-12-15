@@ -1,24 +1,24 @@
 import QRCode from 'qrcode'
-import type { FaceDesign, TokenDesign } from '../domain/token-design'
+import type { FaceElement, TokenDesign } from '../domain/token-design'
 import { encodeQrPayload } from '../domain/qr-preflight'
 
-export async function qrSvg(design: TokenDesign, face: FaceDesign): Promise<string | null> {
-  const text = qrText(face)
-  if (!text || face.content.kind !== 'qr') return null
+export async function qrSvg(design: TokenDesign, element: FaceElement): Promise<string | null> {
+  const text = qrText(element)
+  if (!text || element.content.kind !== 'qr') return null
   return QRCode.toString(text, {
     type: 'svg',
     errorCorrectionLevel: 'M',
-    margin: face.content.quietZoneModules,
+    margin: element.content.quietZoneModules,
     color: { dark: design.detailColor.hex, light: design.baseColor.hex },
   })
 }
 
-export async function qrPng(design: TokenDesign, face: FaceDesign): Promise<Blob | null> {
-  const text = qrText(face)
-  if (!text || face.content.kind !== 'qr') return null
+export async function qrPng(design: TokenDesign, element: FaceElement): Promise<Blob | null> {
+  const text = qrText(element)
+  if (!text || element.content.kind !== 'qr') return null
   const dataUrl = await QRCode.toDataURL(text, {
     errorCorrectionLevel: 'M',
-    margin: face.content.quietZoneModules,
+    margin: element.content.quietZoneModules,
     width: 512,
     color: { dark: design.detailColor.hex, light: design.baseColor.hex },
   })
@@ -26,8 +26,8 @@ export async function qrPng(design: TokenDesign, face: FaceDesign): Promise<Blob
   return response.blob()
 }
 
-function qrText(face: FaceDesign): string | null {
-  if (face.content.kind !== 'qr') return null
-  const encoded = encodeQrPayload(face.content.payload)
+function qrText(element: FaceElement): string | null {
+  if (element.content.kind !== 'qr') return null
+  const encoded = encodeQrPayload(element.content.payload)
   return encoded.error ? null : encoded.text
 }

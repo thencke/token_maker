@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sanitizeText } from '../../src/domain/validate'
-import { initialTokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement } from '../../src/domain/token-design'
 import { sansContours } from '../../src/geometry/display-fonts'
 import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
 import type { Vec2 } from '../../src/geometry/profiles'
@@ -25,7 +25,7 @@ describe('text characters', () => {
     expect(accented).not.toEqual(plain)
     const solids = await buildToken({
       ...initialTokenDesign,
-      principal: { ...initialTokenDesign.principal, content: { kind: 'text', label: 'Ação', font: 'sans' } },
+      principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: 'Ação', font: 'sans' } }),
     })
     expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
   })

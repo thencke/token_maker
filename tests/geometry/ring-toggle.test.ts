@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type TokenDesign } from '../../src/domain/token-design'
 import { buildToken } from '../../src/geometry/token-solids'
 
 function design(ring: boolean, label: string): TokenDesign {
   return {
     ...initialTokenDesign,
     shape: 'circle',
-    principal: {
-      ...initialTokenDesign.principal,
-      content: { kind: 'text', label, font: 'sans' },
-      ring: { ...initialTokenDesign.principal.ring, enabled: ring },
-    },
+    principal: withSoleElement(
+      {
+        ...initialTokenDesign.principal,
+        ring: { ...initialTokenDesign.principal.ring, enabled: ring },
+      },
+      { content: { kind: 'text', label, font: 'sans' } },
+    ),
   }
 }
 

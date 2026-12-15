@@ -31,7 +31,6 @@ export interface Ring {
   enabled: boolean
   widthMm: number
   insetMm: number
-  contentPaddingMm: number
 }
 
 export const textFonts = ['sans', 'dots', 'lobster', 'luckiest-guy', 'margarine', 'uncial-antiqua'] as const
@@ -89,12 +88,26 @@ export interface SvgContent {
 
 export type Content = TextContent | IconContent | QrContent | SvgContent
 
+export const maxElementsPerFace = 6
+export const initialElementId = 'element-1'
+
+export interface FaceElement {
+  id: string
+  content: Content
+  contentPaddingMm: number
+  offsetXmm: number
+  offsetYmm: number
+  scaleX: number
+  scaleY: number
+}
+
 export const faceSides = ['principal', 'opposite'] as const
 
 export type FaceSide = (typeof faceSides)[number]
 
 export interface FaceDesign {
-  content: Content
+  elements: FaceElement[]
+  activeElementId: string | null
   ring: Ring
   featureStyle: FeatureStyle
   detailHeightMm: DetailHeight
@@ -133,17 +146,29 @@ export interface ExportResult {
   error: string | null
 }
 
-const initialRing: Ring = { enabled: true, widthMm: 1.9, insetMm: 0, contentPaddingMm: 4 }
+const initialRing: Ring = { enabled: true, widthMm: 1.9, insetMm: 0 }
+
+const initialElement: FaceElement = {
+  id: initialElementId,
+  content: { kind: 'text', label: '+10', font: 'sans' },
+  contentPaddingMm: 4,
+  offsetXmm: 0,
+  offsetYmm: 0,
+  scaleX: 1,
+  scaleY: 1,
+}
 
 const initialPrincipal: FaceDesign = {
-  content: { kind: 'text', label: '+10', font: 'sans' },
+  elements: [initialElement],
+  activeElementId: initialElementId,
   ring: initialRing,
   featureStyle: 'raised',
   detailHeightMm: 0.8,
 }
 
 const initialOpposite: FaceDesign = {
-  content: { kind: 'text', label: '', font: 'sans' },
+  elements: [],
+  activeElementId: null,
   ring: { ...initialRing, enabled: false },
   featureStyle: 'raised',
   detailHeightMm: 0.8,
@@ -175,22 +200,75 @@ export function setMirror(design: TokenDesign, mirror: boolean): TokenDesign {
   return { ...design, mirror: false, activeFace: 'principal', opposite: design.principal }
 }
 
-export function faceHasFeature(face: FaceDesign): boolean {
-  if (face.ring.enabled) return true
-  switch (face.content.kind) {
+export function paddingBounds(widthMm: number, heightMm: number, ring: Ring): { minimum: number; maximum: number } {
+  const half = Math.min(widthMm, heightMm) / 2
+  return {
+    minimum: ring.enabled ? ring.insetMm + ring.widthMm : 0.4,
+    maximum: half - 0.3,
+  }
+}
+
+export function createFaceElement(overrides: Partial<FaceElement> = {}): FaceElement {
+  return {
+    id: overrides.id ?? crypto.randomUUID(),
+    content: overrides.content ?? { kind: 'text', label: '', font: 'sans' },
+    contentPaddingMm: overrides.contentPaddingMm ?? 4,
+    offsetXmm: overrides.offsetXmm ?? 0,
+    offsetYmm: overrides.offsetYmm ?? 0,
+    scaleX: overrides.scaleX ?? 1,
+    scaleY: overrides.scaleY ?? 1,
+  }
+}
+
+export function withSoleElement(face: FaceDesign, patch: Partial<FaceElement> = {}): FaceDesign {
+  const base = face.elements[0] ?? createFaceElement()
+  const element: FaceElement = { ...base, ...patch, id: patch.id ?? base.id }
+  return { ...face, elements: [element], activeElementId: element.id }
+}
+
+export function activeElement(face: FaceDesign): FaceElement | null {
+  return face.elements.find((element) => element.id === face.activeElementId) ?? face.elements.at(-1) ?? null
+}
+
+export function addElement(face: FaceDesign, widthMm: number, heightMm: number): FaceDesign | null {
+  if (face.elements.length >= maxElementsPerFace) return null
+  const bounds = paddingBounds(widthMm, heightMm, face.ring)
+  let contentPaddingMm = 4
+  if (contentPaddingMm < bounds.minimum) contentPaddingMm = bounds.minimum
+  if (!(contentPaddingMm < bounds.maximum)) contentPaddingMm = bounds.maximum - 0.05
+  if (!(contentPaddingMm >= bounds.minimum) || !(contentPaddingMm < bounds.maximum)) return null
+  const element = createFaceElement({ contentPaddingMm })
+  return { ...face, elements: [...face.elements, element], activeElementId: element.id }
+}
+
+export function removeElement(face: FaceDesign, id: string): FaceDesign {
+  const index = face.elements.findIndex((element) => element.id === id)
+  if (index < 0) return face
+  const elements = face.elements.filter((element) => element.id !== id)
+  const behind = elements[index - 1] ?? elements[index] ?? null
+  return { ...face, elements, activeElementId: behind?.id ?? null }
+}
+
+export function elementHasMark(element: FaceElement): boolean {
+  switch (element.content.kind) {
     case 'text':
-      return face.content.label.trim().length > 0
+      return element.content.label.trim().length > 0
     case 'icon':
       return true
     case 'qr':
       return true
     case 'svg':
-      return face.content.svgText.trim().length > 0
+      return element.content.svgText.trim().length > 0
     default: {
-      const unreachable: never = face.content
+      const unreachable: never = element.content
       return unreachable
     }
   }
+}
+
+export function faceHasFeature(face: FaceDesign): boolean {
+  if (face.ring.enabled) return true
+  return face.elements.some(elementHasMark)
 }
 
 export function announcedHeight(design: TokenDesign): number {

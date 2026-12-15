@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { iconNames, initialTokenDesign } from '../../src/domain/token-design'
+import { iconNames, initialTokenDesign, withSoleElement } from '../../src/domain/token-design'
 import { singleEmoji } from '../../src/geometry/emoji'
 import { sanitizeSvg } from '../../src/geometry/svg-sanitize'
 import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
@@ -12,7 +12,7 @@ describe('symbols', () => {
     for (const icon of iconNames) {
       const solids = await buildToken({
         ...initialTokenDesign,
-        principal: { ...initialTokenDesign.principal, content: { kind: 'icon', icon, emoji: '' } },
+        principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'icon', icon, emoji: '' } }),
       })
       expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(0)
       expect(iconSvgs[icon]).toContain('<svg')
@@ -25,7 +25,7 @@ describe('symbols', () => {
     expect(singleEmoji('abc')).toBeNull()
     const solids = await buildToken({
       ...initialTokenDesign,
-      principal: { ...initialTokenDesign.principal, content: { kind: 'icon', icon: 'star', emoji: '🙂' } },
+      principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'icon', icon: 'star', emoji: '🙂' } }),
     })
     expect(geometryBounds(solids.detail).maxX).toBeGreaterThan(geometryBounds(solids.detail).minX)
   })

@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { encodeQrPayload, evaluateQr } from '../../src/domain/qr-preflight'
 import { filamentByHex } from '../../src/domain/filament-catalog'
-import { initialTokenDesign, type FaceDesign, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type Content, type FaceDesign, type TokenDesign } from '../../src/domain/token-design'
 
-function qrDesign(patch: Partial<TokenDesign> & Partial<Pick<FaceDesign, 'ring' | 'featureStyle' | 'content'>> = {}): TokenDesign {
-  const { ring, featureStyle, content, ...piece } = patch
+function qrDesign(
+  patch: Partial<TokenDesign> & {
+    ring?: FaceDesign['ring']
+    featureStyle?: FaceDesign['featureStyle']
+    content?: Content
+    contentPaddingMm?: number
+  } = {},
+): TokenDesign {
+  const { ring, featureStyle, content, contentPaddingMm, ...piece } = patch
   return {
     ...initialTokenDesign,
     baseColor: filamentByHex('#FFFFFF') ?? initialTokenDesign.baseColor,
     detailColor: filamentByHex('#000000') ?? initialTokenDesign.detailColor,
     ...piece,
-    principal: {
-      ...initialTokenDesign.principal,
-      ...(ring ? { ring } : {}),
-      ...(featureStyle ? { featureStyle } : {}),
-      content: content ?? {
-        kind: 'qr',
-        payload: { type: 'link', url: 'https://example.com' },
-        caption: '',
-        quietZoneModules: 4,
+    principal: withSoleElement(
+      {
+        ...initialTokenDesign.principal,
+        ...(ring ? { ring } : {}),
+        ...(featureStyle ? { featureStyle } : {}),
       },
-    },
+      {
+        content: content ?? {
+          kind: 'qr',
+          payload: { type: 'link', url: 'https://example.com' },
+          caption: '',
+          quietZoneModules: 4,
+        },
+        ...(contentPaddingMm !== undefined ? { contentPaddingMm } : {}),
+      },
+    ),
   }
 }
 
@@ -36,11 +48,11 @@ describe('qr preflight', () => {
   })
 
   it('blocks small modules, weak contrast, light-on-dark detail, and engraving', () => {
-    const ready = evaluateQr(qrDesign({ widthMm: 80, heightMm: 80, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 } }))
+    const ready = evaluateQr(qrDesign({ widthMm: 80, heightMm: 80, ring: { ...initialTokenDesign.principal.ring, widthMm: 1 }, contentPaddingMm: 2 }))
     expect(ready.canExport).toBe(true)
     expect(ready.contrastRatio).toBeGreaterThanOrEqual(4.5)
 
-    const tiny = evaluateQr(qrDesign({ widthMm: 18, heightMm: 18, ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 6 } }))
+    const tiny = evaluateQr(qrDesign({ widthMm: 18, heightMm: 18, contentPaddingMm: 6 }))
     expect(tiny.canExport).toBe(false)
     expect(tiny.blockers.join(' ')).toMatch(/1\.26|nozzle|module/i)
 
@@ -70,7 +82,8 @@ describe('qr preflight', () => {
       qrDesign({
         widthMm: 80,
         heightMm: 80,
-        ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 },
+        ring: { ...initialTokenDesign.principal.ring, widthMm: 1 },
+        contentPaddingMm: 2,
         content: { kind: 'qr', payload: { type: 'link', url: 'https://example.com' }, caption: '', quietZoneModules: 2 },
       }),
     )

@@ -18,8 +18,8 @@ interface FeatureControlsProps {
 
 export function FeatureControls({ featureStyle, detailHeightMm, onStyle, onHeight }: FeatureControlsProps) {
   return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-medium">Estilo do detalhe</legend>
+    <fieldset className="grid gap-3 rounded-lg border p-3">
+      <legend className="px-1 text-sm font-medium">Estilo do detalhe</legend>
       <div className="grid grid-cols-3 gap-2">
         {featureStyles.map((style) => (
           <Button

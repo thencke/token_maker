@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement } from '../../src/domain/token-design'
 import { displayContours, type DisplayFont } from '../../src/geometry/display-fonts'
 import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
 import type { Vec2 } from '../../src/geometry/profiles'
@@ -25,10 +25,7 @@ describe('display fonts', () => {
     for (const font of displayFonts) {
       const solids = await buildToken({
         ...initialTokenDesign,
-        principal: {
-          ...initialTokenDesign.principal,
-          content: { kind: 'text', label: 'A1', font },
-        },
+        principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: 'A1', font } }),
       })
       expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
     }

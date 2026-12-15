@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { announcedHeight, initialTokenDesign, inwardPocketMm, type TokenDesign } from '../../src/domain/token-design'
+import { announcedHeight, initialTokenDesign, inwardPocketMm, withSoleElement, type Content, type FaceDesign, type TokenDesign } from '../../src/domain/token-design'
 
-function withFaces(principal: Partial<TokenDesign['principal']>, opposite: Partial<TokenDesign['opposite']> = {}, piece: Partial<TokenDesign> = {}): TokenDesign {
-  return {
-    ...initialTokenDesign,
-    ...piece,
-    principal: { ...initialTokenDesign.principal, ...principal },
-    opposite: { ...initialTokenDesign.opposite, ...opposite },
-  }
+function withFaces(
+  principal: Partial<FaceDesign> & { content?: Content },
+  opposite: Partial<FaceDesign> & { content?: Content } = {},
+  piece: Partial<TokenDesign> = {},
+): TokenDesign {
+  const { content: principalContent, ...principalRest } = principal
+  const { content: oppositeContent, ...oppositeRest } = opposite
+  let principalFace: FaceDesign = { ...initialTokenDesign.principal, ...principalRest }
+  let oppositeFace: FaceDesign = { ...initialTokenDesign.opposite, ...oppositeRest }
+  if (principalContent) principalFace = withSoleElement(principalFace, { content: principalContent })
+  if (oppositeContent) oppositeFace = withSoleElement(oppositeFace, { content: oppositeContent })
+  return { ...initialTokenDesign, ...piece, principal: principalFace, opposite: oppositeFace }
 }
 
 describe('face fit', () => {

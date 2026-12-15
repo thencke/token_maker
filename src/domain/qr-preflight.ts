@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { resolvedFace, type FaceDesign, type FaceSide, type QrPayload, type QrPreflight, type TokenDesign } from './token-design'
+import { resolvedFace, type FaceDesign, type FaceElement, type FaceSide, type QrPayload, type QrPreflight, type TokenDesign } from './token-design'
 
 const maxPayloadLength = 512
 const minimumModuleMm = 1.26
@@ -88,7 +88,11 @@ export function qrSymbol(text: string): { version: number; modules: number; rows
   return { version: symbol.version, modules: size, rows }
 }
 
-export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(design, 'principal')): QrPreflight {
+export function evaluateQr(
+  design: TokenDesign,
+  face: FaceDesign = resolvedFace(design, 'principal'),
+  element?: FaceElement,
+): QrPreflight {
   const empty: QrPreflight = {
     status: 'blocked',
     canExport: false,
@@ -100,9 +104,10 @@ export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(
     minimumWidthMm: null,
     minimumHeightMm: null,
   }
-  if (face.content.kind !== 'qr') return empty
+  const target = element ?? face.elements.find((item) => item.id === face.activeElementId) ?? face.elements[0]
+  if (!target || target.content.kind !== 'qr') return empty
 
-  const encoded = encodeQrPayload(face.content.payload)
+  const encoded = encodeQrPayload(target.content.payload)
   const blockers = encoded.error ? [encoded.error] : []
   const cautions: string[] = []
   const base = relativeLuminance(design.baseColor.hex)
@@ -110,14 +115,15 @@ export function evaluateQr(design: TokenDesign, face: FaceDesign = resolvedFace(
   const contrastRatio = (Math.max(base, detail) + 0.05) / (Math.min(base, detail) + 0.05)
   const darkOnLight = detail < base
   const symbol = encoded.text ? qrSymbol(encoded.text) : null
-  const quiet = face.content.quietZoneModules
-  const captionScale = face.content.caption.trim() ? 0.82 : 1
-  const padding = face.ring.contentPaddingMm
+  const quiet = target.content.quietZoneModules
+  const captionScale = target.content.caption.trim() ? 0.82 : 1
+  const padding = target.contentPaddingMm
   const usableWidth = Math.max(0.6, design.widthMm - padding * 2)
   const usableHeight = Math.max(0.6, design.heightMm - padding * 2)
   const inner = Math.min(usableWidth, usableHeight)
   const span = symbol ? symbol.modules + quiet * 2 : null
-  const moduleSizeMm = span ? (inner * captionScale) / span : null
+  const fittedSide = inner * captionScale
+  const moduleSizeMm = span ? Math.min(fittedSide * target.scaleX, fittedSide * target.scaleY) / span : null
   const minimumWidthMm = span ? suggestedAxis(design.widthMm, usableWidth, span, captionScale, padding) : null
   const minimumHeightMm = span ? suggestedAxis(design.heightMm, usableHeight, span, captionScale, padding) : null
 
@@ -171,8 +177,10 @@ const faceLabels: Record<FaceSide, string> = {
 
 export function faceQrBlockers(design: TokenDesign, side: FaceSide): string[] {
   const face = resolvedFace(design, side)
-  if (face.content.kind !== 'qr') return []
-  const preflight = evaluateQr(design, face)
-  if (preflight.canExport) return []
-  return preflight.blockers.map((blocker) => `${faceLabels[side]}: ${blocker}`)
+  return face.elements.flatMap((element, index) => {
+    if (element.content.kind !== 'qr') return []
+    const preflight = evaluateQr(design, face, element)
+    if (preflight.canExport) return []
+    return preflight.blockers.map((blocker) => `${faceLabels[side]}, elemento ${index + 1}: ${blocker}`)
+  })
 }

@@ -12,7 +12,8 @@ import {
 } from '../domain/token-design'
 import { contentContours } from './content-shapes'
 import { manifoldKernel, releaseManifold } from './manifold'
-import { mirrorPointsX, offsetTriangle, profilePoints, type Vec2 } from './profiles'
+import { fitScaledPlacement, scaleContours, translateContours } from './placement'
+import { insetOutline, mirrorPointsX, profilePoints, type Vec2 } from './profiles'
 
 export interface TokenSolids {
   base: BufferGeometry
@@ -29,14 +30,29 @@ export async function buildToken(design: TokenDesign): Promise<TokenSolids> {
   let detailSolid: InstanceType<typeof Manifold> | null = null
   const sections: CrossSection[] = []
 
+  const profile = profilePoints(design.shape, design.widthMm, design.heightMm, design.cornerRadiusMm)
+
   for (const side of faceSides) {
     const face = resolvedFace(design, side)
-    const padding = face.ring.contentPaddingMm
-    const usableWidth = Math.max(0.6, design.widthMm - padding * 2)
-    const usableHeight = Math.max(0.6, design.heightMm - padding * 2)
-    const contours = await contentContours(face.content, usableWidth, usableHeight)
-    const placed = side === 'opposite' ? mirrorPointsX(contours) : contours
-    const contentSection = placed.length > 0 ? CrossSection.evenOdd(placed) : null
+    let contentSection: CrossSection | null = null
+    for (const element of face.elements) {
+      const usableWidth = Math.max(0.6, design.widthMm - element.contentPaddingMm * 2)
+      const usableHeight = Math.max(0.6, design.heightMm - element.contentPaddingMm * 2)
+      const contours = await contentContours(element.content, usableWidth, usableHeight)
+      const fitted = fitScaledPlacement(contours, [element.scaleX, element.scaleY], [element.offsetXmm, element.offsetYmm], profile)
+      const shifted = translateContours(scaleContours(contours, fitted.scale[0], fitted.scale[1]), fitted.offset)
+      const placed = side === 'opposite' ? mirrorPointsX(shifted) : shifted
+      if (placed.length === 0) continue
+      const section = CrossSection.evenOdd(placed)
+      if (!contentSection) {
+        contentSection = section
+        continue
+      }
+      const combined = contentSection.add(section)
+      releaseManifold(contentSection)
+      releaseManifold(section)
+      contentSection = combined
+    }
     const ringSection = ringBand(design, face, CrossSection)
     const detailSection = combineSections(ringSection, contentSection)
     if (!detailSection || detailSection.isEmpty()) {
@@ -178,22 +194,6 @@ function emptyGeometry(): BufferGeometry {
   return geometry
 }
 
-function insetProfile(
-  shape: TokenDesign['shape'],
-  widthMm: number,
-  heightMm: number,
-  insetMm: number,
-  cornerRadiusMm: number,
-): Vec2[] {
-  if (shape === 'triangle') return offsetTriangle(widthMm, heightMm, insetMm, cornerRadiusMm)
-  return profilePoints(
-    shape,
-    Math.max(widthMm - insetMm * 2, 0.4),
-    Math.max(heightMm - insetMm * 2, 0.4),
-    Math.max(cornerRadiusMm - insetMm, 0),
-  )
-}
-
 function ringBand(
   design: TokenDesign,
   face: FaceDesign,
@@ -203,8 +203,8 @@ function ringBand(
   },
 ): CrossSection | null {
   if (!face.ring.enabled) return null
-  const outerRing = insetProfile(design.shape, design.widthMm, design.heightMm, face.ring.insetMm, design.cornerRadiusMm)
-  const innerRing = insetProfile(
+  const outerRing = insetOutline(design.shape, design.widthMm, design.heightMm, face.ring.insetMm, design.cornerRadiusMm)
+  const innerRing = insetOutline(
     design.shape,
     design.widthMm,
     design.heightMm,

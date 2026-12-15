@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type Content, type TokenDesign } from '../../src/domain/token-design'
 import { mirrorPointsX } from '../../src/geometry/profiles'
 import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
 
-function piece(opposite: TokenDesign['opposite']['content']): TokenDesign {
+function piece(opposite: Content): TokenDesign {
   return {
     ...initialTokenDesign,
-    principal: { ...initialTokenDesign.principal, content: { kind: 'text', label: '+5', font: 'sans' } },
-    opposite: { ...initialTokenDesign.opposite, content: opposite, featureStyle: 'raised', detailHeightMm: 0.8 },
+    principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: '+5', font: 'sans' } }),
+    opposite: withSoleElement(
+      { ...initialTokenDesign.opposite, featureStyle: 'raised', detailHeightMm: 0.8 },
+      { content: opposite },
+    ),
   }
 }
 

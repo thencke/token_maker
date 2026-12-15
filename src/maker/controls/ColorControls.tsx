@@ -12,8 +12,8 @@ interface ColorControlsProps {
 
 export function ColorControls({ baseColor, detailColor, onBase, onDetail }: ColorControlsProps) {
   return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-medium">Cores do filamento</legend>
+    <fieldset className="grid gap-3 rounded-lg border p-3">
+      <legend className="px-1 text-sm font-medium">Cores do filamento</legend>
       <ColorSelect id="base-colour" label="Base" color={baseColor} onChange={onBase} />
       <ColorSelect id="detail-colour" label="Detalhe" color={detailColor} onChange={onDetail} />
     </fieldset>
@@ -49,6 +49,7 @@ function ColorSelect({
           <SelectContent>
             {filamentCatalog.map((entry) => (
               <SelectItem key={entry.hex} value={entry.hex}>
+                <span className="size-3.5 shrink-0 rounded-sm border border-black/20" style={{ backgroundColor: entry.hex }} aria-hidden />
                 {entry.name} {entry.hex}
               </SelectItem>
             ))}

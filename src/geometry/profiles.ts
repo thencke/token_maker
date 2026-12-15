@@ -10,6 +10,16 @@ const sideCount: Record<Exclude<Shape, 'circle' | 'square'>, number> = {
   octagon: 8,
 }
 
+export function insetOutline(shape: Shape, widthMm: number, heightMm: number, insetMm: number, cornerRadiusMm: number): Vec2[] {
+  if (shape === 'triangle') return offsetTriangle(widthMm, heightMm, insetMm, cornerRadiusMm)
+  return profilePoints(
+    shape,
+    Math.max(widthMm - insetMm * 2, 0.4),
+    Math.max(heightMm - insetMm * 2, 0.4),
+    Math.max(cornerRadiusMm - insetMm, 0),
+  )
+}
+
 export function profilePoints(shape: Shape, widthMm: number, heightMm: number, cornerRadiusMm = 0): Vec2[] {
   if (shape === 'square') return roundedRectangle(widthMm, heightMm, cornerRadiusMm)
   if (shape === 'triangle') return roundPolygon(trianglePoints(widthMm, heightMm), cornerRadiusMm)

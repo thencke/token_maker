@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { evaluateQr, faceQrBlockers } from '../domain/qr-preflight'
 import {
+  activeElement,
   faceSides,
   initialTokenDesign,
+  removeElement,
   resolvedFace,
   setMirror,
   type Content,
   type DetailHeight,
   type FaceDesign,
+  type FaceElement,
   type FaceSide,
   type FeatureStyle,
   type FilamentColor,
@@ -20,6 +23,7 @@ import {
   type TokenDesign,
 } from '../domain/token-design'
 import { commitCornerRadius, commitDesign, commitSize, commitThickness, isRingValid, maxCornerRadius } from '../domain/validate'
+import { fitDesign } from '../geometry/placement'
 import { buildThreemf } from '../export/bambu-3mf'
 import { downloadBlob } from '../export/download'
 import { exportFilename } from '../export/filenames'
@@ -30,7 +34,9 @@ import { sanitizeSvg } from '../geometry/svg-sanitize'
 import { buildToken, type TokenSolids } from '../geometry/token-solids'
 import { Button } from '@/components/ui/button'
 import { ColorControls } from './controls/ColorControls'
+import { ElementList } from './controls/ElementList'
 import { FaceControls } from './controls/FaceControls'
+import { PlacementDialog } from './controls/PlacementDialog'
 import { FeatureControls } from './controls/FeatureControls'
 import { IconControls } from './controls/IconControls'
 import { MeasureControls } from './controls/MeasureControls'
@@ -54,19 +60,32 @@ export function MakerScreen() {
   const [preparing, setPreparing] = useState(true)
   const [geometryError, setGeometryError] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
-  const [svgErrors, setSvgErrors] = useState<Record<FaceSide, string | null>>({ principal: null, opposite: null })
+  const [svgErrors, setSvgErrors] = useState<Record<string, string | null>>({})
+  const [placementOpen, setPlacementOpen] = useState(false)
   const editingSide: FaceSide = design.mirror ? 'principal' : design.activeFace
   const editingFace = resolvedFace(design, editingSide)
-  const preflight = useMemo(() => evaluateQr(design, editingFace), [design, editingFace])
+  const selectedElement = activeElement(editingFace)
+  const preflight = useMemo(
+    () => evaluateQr(design, editingFace, selectedElement ?? undefined),
+    [design, editingFace, selectedElement],
+  )
   const issues = useMemo(() => pieceIssues(design, svgErrors), [design, svgErrors])
 
   useEffect(() => {
     let cancelled = false
     setPreparing(true)
     const timer = window.setTimeout(() => {
-      void buildToken(design)
+      void fitDesign(design)
+        .then((fitted) => {
+          if (cancelled) return null
+          if (fitted !== design) {
+            setDesign(fitted)
+            return null
+          }
+          return buildToken(fitted)
+        })
         .then((next) => {
-          if (cancelled) return
+          if (cancelled || !next) return
           setSolids(next)
           setGeometryError(null)
           setPreparing(false)
@@ -90,14 +109,21 @@ export function MakerScreen() {
     setDesign((current) => commitDesign(current, next))
   }
 
-  function editFace(patch: Partial<FaceDesign>) {
+  function updateFace(nextFace: FaceDesign) {
     const side = design.mirror ? 'principal' : design.activeFace
-    const nextFace: FaceDesign = { ...design[side], ...patch }
     if (design.mirror) {
       update({ ...design, principal: nextFace, opposite: nextFace, activeFace: 'principal' })
       return
     }
     update({ ...design, [side]: nextFace })
+  }
+
+  function editActiveElement(patch: Partial<FaceElement>) {
+    if (!selectedElement) return
+    updateFace({
+      ...editingFace,
+      elements: editingFace.elements.map((element) => (element.id === selectedElement.id ? { ...element, ...patch } : element)),
+    })
   }
 
   function updateRing(ring: Ring) {
@@ -128,26 +154,29 @@ export function MakerScreen() {
     }
   }
 
-  async function exportFlat(side: FaceSide, kind: 'svg' | 'png') {
-    const face = resolvedFace(design, side)
-    if (blocked || face.content.kind !== 'qr') return
+  async function exportFlat(side: FaceSide, element: FaceElement, index: number, kind: 'svg' | 'png') {
+    if (blocked || element.content.kind !== 'qr') return
     try {
       if (kind === 'svg') {
-        const svg = await qrSvg(design, face)
+        const svg = await qrSvg(design, element)
         if (!svg) return
-        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), exportFilename(design, 'svg', side))
+        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), exportFilename(design, 'svg', side, index))
       } else {
-        const png = await qrPng(design, face)
+        const png = await qrPng(design, element)
         if (!png) return
-        downloadBlob(png, exportFilename(design, 'png', side))
+        downloadBlob(png, exportFilename(design, 'png', side, index))
       }
     } catch {
       setExportError(exportFailure)
     }
   }
 
-  const emojiError = issues.find((issue) => issue.startsWith(`${faceLabels[editingSide]}:`) && editingFace.content.kind === 'icon') ?? null
-  const svgError = editingFace.content.kind === 'svg' ? svgErrors[editingSide] : null
+  const selectedIndex = selectedElement ? editingFace.elements.findIndex((element) => element.id === selectedElement.id) + 1 : 0
+  const emojiError =
+    selectedElement?.content.kind === 'icon'
+      ? (issues.find((issue) => issue.startsWith(`${faceLabels[editingSide]}, elemento ${selectedIndex}:`)) ?? null)
+      : null
+  const svgError = selectedElement?.content.kind === 'svg' ? (svgErrors[selectedElement.id] ?? null) : null
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
@@ -179,50 +208,6 @@ export function MakerScreen() {
               })
             }
           />
-          <FaceControls
-            mirror={design.mirror}
-            activeFace={design.activeFace}
-            onMirror={(mirror) => update(setMirror(design, mirror))}
-            onActiveFace={(activeFace) => update({ ...design, activeFace })}
-          />
-          <ContentMode content={editingFace.content} onChange={(content) => editFace({ content })} />
-          {editingFace.content.kind === 'text' ? (
-            <TextControls content={editingFace.content} onChange={(content: TextContent) => editFace({ content })} />
-          ) : null}
-          {editingFace.content.kind === 'icon' ? (
-            <IconControls
-              content={editingFace.content}
-              error={emojiError}
-              onChange={(content: IconContent) => editFace({ content })}
-            />
-          ) : null}
-          {editingFace.content.kind === 'qr' ? (
-            <QrControls
-              content={editingFace.content}
-              preflight={preflight}
-              onChange={(content: QrContent) => editFace({ content })}
-              onApplyWidth={(widthMm) => update({ ...design, widthMm: commitSize(design.widthMm, widthMm) })}
-              onApplyHeight={(heightMm) => update({ ...design, heightMm: commitSize(design.heightMm, heightMm) })}
-            />
-          ) : null}
-          {editingFace.content.kind === 'svg' ? (
-            <SvgControls
-              fileName={editingFace.content.fileName}
-              error={svgError}
-              onFile={(fileName, svgText) => {
-                try {
-                  setSvgErrors((current) => ({ ...current, [editingSide]: null }))
-                  editFace({ content: { kind: 'svg', fileName, svgText: sanitizeSvg(svgText) } })
-                } catch (error) {
-                  setSvgErrors((current) => ({
-                    ...current,
-                    [editingSide]: error instanceof Error ? error.message : 'This SVG could not be used.',
-                  }))
-                  editFace({ content: { kind: 'svg', fileName, svgText: '' } })
-                }
-              }}
-            />
-          ) : null}
           <MeasureControls
             widthMm={design.widthMm}
             heightMm={design.heightMm}
@@ -231,12 +216,95 @@ export function MakerScreen() {
             onHeight={(heightMm) => update({ ...design, heightMm: commitSize(design.heightMm, heightMm) })}
             onThickness={(thicknessMm) => update({ ...design, thicknessMm: commitThickness(design.thicknessMm, thicknessMm) })}
           />
+          <FaceControls
+            mirror={design.mirror}
+            activeFace={design.activeFace}
+            onMirror={(mirror) => update(setMirror(design, mirror))}
+            onActiveFace={(activeFace) => update({ ...design, activeFace })}
+          >
+          <section className="grid gap-3 border-t pt-3">
+            <h2 className="text-sm font-medium">Elementos</h2>
+          <div className="grid gap-3">
+            <div className="flex items-start gap-3">
+              <ElementList face={editingFace} widthMm={design.widthMm} heightMm={design.heightMm} onChange={updateFace} />
+              <div className="grid min-w-0 flex-1 content-start gap-3 rounded-lg border p-3">
+                {selectedElement ? (
+                  <>
+                    <div className="grid gap-2">
+                      <p className="text-sm font-medium">Tipo</p>
+                      <ContentMode content={selectedElement.content} onChange={(content) => editActiveElement({ content })} />
+                    </div>
+                    {selectedElement.content.kind === 'text' ? (
+                      <TextControls content={selectedElement.content} onChange={(content: TextContent) => editActiveElement({ content })} />
+                    ) : null}
+                    {selectedElement.content.kind === 'icon' ? (
+                      <IconControls
+                        content={selectedElement.content}
+                        error={emojiError}
+                        onChange={(content: IconContent) => editActiveElement({ content })}
+                      />
+                    ) : null}
+                    {selectedElement.content.kind === 'qr' ? (
+                      <QrControls
+                        content={selectedElement.content}
+                        preflight={preflight}
+                        onChange={(content: QrContent) => editActiveElement({ content })}
+                        onApplyWidth={(widthMm) => update({ ...design, widthMm: commitSize(design.widthMm, widthMm) })}
+                        onApplyHeight={(heightMm) => update({ ...design, heightMm: commitSize(design.heightMm, heightMm) })}
+                      />
+                    ) : null}
+                    {selectedElement.content.kind === 'svg' ? (
+                      <SvgControls
+                        fileName={selectedElement.content.fileName}
+                        error={svgError}
+                        onFile={(fileName, svgText) => {
+                          const elementId = selectedElement.id
+                          try {
+                            setSvgErrors((current) => ({ ...current, [elementId]: null }))
+                            editActiveElement({ content: { kind: 'svg', fileName, svgText: sanitizeSvg(svgText) } })
+                          } catch (error) {
+                            setSvgErrors((current) => ({
+                              ...current,
+                              [elementId]: error instanceof Error ? error.message : 'This SVG could not be used.',
+                            }))
+                            editActiveElement({ content: { kind: 'svg', fileName, svgText: '' } })
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full border-destructive text-destructive hover:bg-destructive/10"
+                      onClick={() => updateFace(removeElement(editingFace, selectedElement.id))}
+                    >
+                      - Remover elemento
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Esta face ainda não tem elementos.</p>
+                )}
+              </div>
+            </div>
+            {editingFace.elements.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full border-primary text-primary hover:bg-primary/10"
+                onClick={() => setPlacementOpen(true)}
+              >
+                Reposicionar elementos
+              </Button>
+            ) : null}
+          </div>
+          </section>
+          </FaceControls>
           <RingControls ring={editingFace.ring} onChange={updateRing} />
           <FeatureControls
             featureStyle={editingFace.featureStyle}
             detailHeightMm={editingFace.detailHeightMm}
-            onStyle={(featureStyle: FeatureStyle) => editFace({ featureStyle })}
-            onHeight={(detailHeightMm: DetailHeight) => editFace({ detailHeightMm })}
+            onStyle={(featureStyle: FeatureStyle) => updateFace({ ...editingFace, featureStyle })}
+            onHeight={(detailHeightMm: DetailHeight) => updateFace({ ...editingFace, detailHeightMm })}
           />
           <ColorControls
             baseColor={design.baseColor}
@@ -265,19 +333,22 @@ export function MakerScreen() {
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              {faceSides.map((side) => {
+              {faceSides.flatMap((side) => {
                 const face = resolvedFace(design, side)
-                if (face.content.kind !== 'qr') return null
-                return (
-                  <span key={side} className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" disabled={blocked} onClick={() => void exportFlat(side, 'svg')}>
-                      SVG da {faceLabels[side].toLowerCase()}
-                    </Button>
-                    <Button type="button" variant="outline" disabled={blocked} onClick={() => void exportFlat(side, 'png')}>
-                      PNG da {faceLabels[side].toLowerCase()}
-                    </Button>
-                  </span>
-                )
+                return face.elements.map((element, index) => {
+                  if (element.content.kind !== 'qr') return null
+                  const number = index + 1
+                  return (
+                    <span key={`${side}-${element.id}`} className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" disabled={blocked} onClick={() => void exportFlat(side, element, number, 'svg')}>
+                        SVG da {faceLabels[side].toLowerCase()}, elemento {number}
+                      </Button>
+                      <Button type="button" variant="outline" disabled={blocked} onClick={() => void exportFlat(side, element, number, 'png')}>
+                        PNG da {faceLabels[side].toLowerCase()}, elemento {number}
+                      </Button>
+                    </span>
+                  )
+                })
               })}
               <Button type="button" variant="outline" disabled={blocked} onClick={() => void exportStl()}>
                 STL
@@ -289,19 +360,31 @@ export function MakerScreen() {
           </footer>
         </div>
       </div>
+      <PlacementDialog
+        design={design}
+        open={placementOpen}
+        onCancel={() => setPlacementOpen(false)}
+        onConfirm={(next) => {
+          setPlacementOpen(false)
+          update(next)
+        }}
+      />
     </main>
   )
 }
 
-function pieceIssues(design: TokenDesign, svgErrors: Record<FaceSide, string | null>): string[] {
+function pieceIssues(design: TokenDesign, svgErrors: Record<string, string | null>): string[] {
   return faceSides.flatMap((side) => {
     const face = resolvedFace(design, side)
     const label = faceLabels[side]
     const issues = faceQrBlockers(design, side)
-    if (face.content.kind === 'icon' && face.content.emoji.trim() && !singleEmoji(face.content.emoji)) {
-      issues.push(`${label}: Enter one emoji.`)
-    }
-    if (face.content.kind === 'svg' && svgErrors[side]) issues.push(`${label}: ${svgErrors[side]}`)
+    face.elements.forEach((element, index) => {
+      const prefix = `${label}, elemento ${index + 1}`
+      if (element.content.kind === 'icon' && element.content.emoji.trim() && !singleEmoji(element.content.emoji)) {
+        issues.push(`${prefix}: Enter one emoji.`)
+      }
+      if (element.content.kind === 'svg' && svgErrors[element.id]) issues.push(`${prefix}: ${svgErrors[element.id]}`)
+    })
     return issues
   })
 }
@@ -324,11 +407,50 @@ function ContentMode({ content, onChange }: { content: Content; onChange: (conte
           size="sm"
           onClick={() => onChange(contentFor(kind))}
         >
+          <ContentTypeIcon kind={kind} />
           {label}
         </Button>
       ))}
     </div>
   )
+}
+
+function ContentTypeIcon({ kind }: { kind: Content['kind'] }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
+      <ContentTypeGlyph kind={kind} />
+    </svg>
+  )
+}
+
+function ContentTypeGlyph({ kind }: { kind: Content['kind'] }) {
+  switch (kind) {
+    case 'text':
+      return <path d="M2.4 3.2h11.2v1.7H9V13H7V4.9H2.4z" fill="currentColor" />
+    case 'icon':
+      return <path d="M8 1.4 9.7 6h4.8L10.7 8.8l1.6 4.8L8 10.8 3.7 13.6l1.6-4.8L1.5 6h4.8z" fill="currentColor" />
+    case 'qr':
+      return (
+        <path
+          d="M2 2h4.2v4.2H2zm10 0H16v4.2h-4zm-10 10H6.2V16H2zM10.2 10.2H12v1.8h-1.8zm2.2 0H16v1.8h-3.6zM10.2 12.4H12V16h-1.8zm2.2 2.2H16V16h-3.6z"
+          fill="currentColor"
+        />
+      )
+    case 'svg':
+      return (
+        <path
+          d="M2.2 11.6c2.4-6.2 4.4-6.4 6.4-2.4 1.5 3 3.1 3.4 5.2-4.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      )
+    default: {
+      const unreachable: never = kind
+      return unreachable
+    }
+  }
 }
 
 function contentFor(kind: Content['kind']): Content {

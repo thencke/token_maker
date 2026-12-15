@@ -1,6 +1,6 @@
 import { BufferGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type TokenDesign } from '../../src/domain/token-design'
 import { buildToken } from '../../src/geometry/token-solids'
 
 function circle(label: string): TokenDesign {
@@ -9,7 +9,7 @@ function circle(label: string): TokenDesign {
     shape: 'circle',
     widthMm: 32,
     heightMm: 32,
-    principal: { ...initialTokenDesign.principal, content: { kind: 'text', label, font: 'sans' } },
+    principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label, font: 'sans' } }),
   }
 }
 

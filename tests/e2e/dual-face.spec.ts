@@ -4,6 +4,7 @@ test('mirror hides the opposite face and a blocked code names that face', async 
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'STL' })).toBeEnabled({ timeout: 20000 })
   await page.getByRole('button', { name: 'Face oposta' }).click()
+  await page.getByRole('button', { name: 'Adicionar elemento' }).click()
   await page.getByRole('button', { name: 'QR' }).click()
   await expect(page.getByRole('alert')).toContainText('Face oposta')
   await expect(page.getByRole('button', { name: 'STL' })).toBeDisabled()

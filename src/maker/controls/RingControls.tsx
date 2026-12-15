@@ -1,7 +1,7 @@
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import type { Ring } from '../../domain/token-design'
+import { NumericField } from './NumericField'
 
 interface RingControlsProps {
   ring: Ring
@@ -20,21 +20,12 @@ export function RingControls({ ring, onChange }: RingControlsProps) {
           onCheckedChange={(checked) => onChange({ ...ring, enabled: checked })}
         />
       </div>
-      <p className="text-xs text-muted-foreground">O afastamento do conteúdo é medido a partir da borda.</p>
       {ring.enabled ? (
         <div className="grid gap-2">
           <NumberRow id="ring-width" label="Largura do anel" min={0.6} step={0.1} value={ring.widthMm} onChange={(widthMm) => onChange({ ...ring, widthMm })} />
           <NumberRow id="ring-padding" label="Recuo do anel" min={0} step={0.1} value={ring.insetMm} onChange={(insetMm) => onChange({ ...ring, insetMm })} />
         </div>
       ) : null}
-      <NumberRow
-        id="content-padding"
-        label="Afastamento do conteúdo"
-        min={0}
-        step={0.1}
-        value={ring.contentPaddingMm}
-        onChange={(contentPaddingMm) => onChange({ ...ring, contentPaddingMm })}
-      />
     </fieldset>
   )
 }
@@ -57,15 +48,7 @@ function NumberRow({
   return (
     <div className="flex items-center justify-between gap-3">
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        className="w-28"
-        type="number"
-        min={min}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
+      <NumericField id={id} className="w-28" min={min} step={step} value={value} onCommit={onChange} />
     </div>
   )
 }

@@ -17,7 +17,7 @@ describe('finish', () => {
         ...initialTokenDesign,
         principal: {
           ...initialTokenDesign.principal,
-          ring: { ...initialTokenDesign.principal.ring, enabled: false, contentPaddingMm: 4 },
+          ring: { ...initialTokenDesign.principal.ring, enabled: false },
         },
       }),
     ).toBe(true)

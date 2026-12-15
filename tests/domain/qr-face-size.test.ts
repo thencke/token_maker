@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filamentByHex } from '../../src/domain/filament-catalog'
 import { evaluateQr } from '../../src/domain/qr-preflight'
-import { initialTokenDesign, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type TokenDesign } from '../../src/domain/token-design'
 
 function design(widthMm: number, heightMm: number): TokenDesign {
   return {
@@ -10,16 +10,21 @@ function design(widthMm: number, heightMm: number): TokenDesign {
     heightMm,
     baseColor: filamentByHex('#FFFFFF') ?? initialTokenDesign.baseColor,
     detailColor: filamentByHex('#000000') ?? initialTokenDesign.detailColor,
-    principal: {
-      ...initialTokenDesign.principal,
-      content: {
-        kind: 'qr',
-        payload: { type: 'link', url: 'https://example.com' },
-        caption: '',
-        quietZoneModules: 4,
+    principal: withSoleElement(
+      {
+        ...initialTokenDesign.principal,
+        ring: { ...initialTokenDesign.principal.ring, widthMm: 1 },
       },
-      ring: { ...initialTokenDesign.principal.ring, contentPaddingMm: 2, widthMm: 1 },
-    },
+      {
+        contentPaddingMm: 2,
+        content: {
+          kind: 'qr',
+          payload: { type: 'link', url: 'https://example.com' },
+          caption: '',
+          quietZoneModules: 4,
+        },
+      },
+    ),
   }
 }
 
@@ -34,15 +39,14 @@ describe('qr on a rectangular face', () => {
     expect(flat.minimumHeightMm ?? 0).toBeLessThanOrEqual(250)
     const tooBig = evaluateQr({
       ...design(18, 18),
-      principal: {
-        ...design(18, 18).principal,
+      principal: withSoleElement(design(18, 18).principal, {
         content: {
           kind: 'qr',
           payload: { type: 'link', url: `https://example.com/${'a'.repeat(180)}` },
           caption: '',
           quietZoneModules: 4,
         },
-      },
+      }),
     })
     if ((tooBig.minimumWidthMm ?? 0) > 250) expect(tooBig.minimumWidthMm).toBeNull()
   })

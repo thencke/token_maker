@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign, type Content, type TokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement, type Content, type TokenDesign } from '../../src/domain/token-design'
 import { geometryBounds, buildToken } from '../../src/geometry/token-solids'
 import { geometryToStl } from '../../src/export/stl'
 
@@ -8,7 +8,7 @@ function design(patch: Partial<TokenDesign> & { content?: Content }): TokenDesig
   return {
     ...initialTokenDesign,
     ...rest,
-    principal: { ...initialTokenDesign.principal, ...(content ? { content } : {}) },
+    principal: content ? withSoleElement(initialTokenDesign.principal, { content }) : initialTokenDesign.principal,
   }
 }
 

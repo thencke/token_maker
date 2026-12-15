@@ -2,7 +2,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { filamentByHex } from '../../src/domain/filament-catalog'
 import { evaluateQr } from '../../src/domain/qr-preflight'
-import { initialTokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement } from '../../src/domain/token-design'
 import { buildThreemf } from '../../src/export/bambu-3mf'
 import { buildToken } from '../../src/geometry/token-solids'
 
@@ -29,10 +29,9 @@ describe('bambu 3mf', () => {
     expect(
       evaluateQr({
         ...design,
-        principal: {
-          ...design.principal,
+        principal: withSoleElement(design.principal, {
           content: { kind: 'qr', payload: { type: 'link', url: '' }, caption: '', quietZoneModules: 4 },
-        },
+        }),
       }).canExport,
     ).toBe(false)
   })

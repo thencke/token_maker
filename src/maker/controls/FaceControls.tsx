@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -8,6 +9,7 @@ interface FaceControlsProps {
   activeFace: FaceSide
   onMirror: (mirror: boolean) => void
   onActiveFace: (face: FaceSide) => void
+  children?: ReactNode
 }
 
 const faceLabels: Record<FaceSide, string> = {
@@ -15,7 +17,7 @@ const faceLabels: Record<FaceSide, string> = {
   opposite: 'Face oposta',
 }
 
-export function FaceControls({ mirror, activeFace, onMirror, onActiveFace }: FaceControlsProps) {
+export function FaceControls({ mirror, activeFace, onMirror, onActiveFace, children }: FaceControlsProps) {
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">Faces</legend>
@@ -41,6 +43,7 @@ export function FaceControls({ mirror, activeFace, onMirror, onActiveFace }: Fac
           ))}
         </div>
       )}
+      {children}
     </fieldset>
   )
 }

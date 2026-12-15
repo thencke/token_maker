@@ -1,5 +1,5 @@
 import { maxCornerRadiusFor } from '../geometry/profiles'
-import { resolvedFace, type Ring, type Shape, type TokenDesign } from './token-design'
+import { faceSides, paddingBounds, resolvedFace, type Ring, type Shape, type TokenDesign } from './token-design'
 
 export function sanitizeText(value: string, maxLength: number): string {
   return [...value].slice(0, maxLength).join('')
@@ -18,11 +18,22 @@ export function isValidThickness(thicknessMm: number): boolean {
 export function isFaceRingValid(widthMm: number, heightMm: number, ring: Ring): boolean {
   if (ring.widthMm < 0.6 || ring.insetMm < 0) return false
   const half = Math.min(widthMm, heightMm) / 2
-  if (ring.insetMm + ring.widthMm >= half - 0.3) return false
-  const minimumPadding = ring.enabled ? ring.insetMm + ring.widthMm : 0.4
-  if (ring.contentPaddingMm < minimumPadding - 1e-6) return false
-  if (ring.contentPaddingMm >= half - 0.3) return false
-  return true
+  return ring.insetMm + ring.widthMm < half - 0.3
+}
+
+export function commitElementPadding(current: number, next: number, widthMm: number, heightMm: number, ring: Ring): number {
+  if (!Number.isFinite(next)) return current
+  const { minimum, maximum } = paddingBounds(widthMm, heightMm, ring)
+  if (next < minimum - 1e-6 || next >= maximum - 1e-6) return current
+  return next
+}
+
+function paddingsRespectRing(design: TokenDesign): boolean {
+  return faceSides.every((side) => {
+    const face = resolvedFace(design, side)
+    const { minimum } = paddingBounds(design.widthMm, design.heightMm, face.ring)
+    return face.elements.every((element) => element.contentPaddingMm >= minimum - 1e-6)
+  })
 }
 
 export function isRingValid(design: TokenDesign): boolean {
@@ -57,7 +68,7 @@ export function commitCornerRadius(
 
 export function commitDesign(current: TokenDesign, next: TokenDesign): TokenDesign {
   if (!isValidSize(next.widthMm) || !isValidSize(next.heightMm) || !isValidThickness(next.thicknessMm)) return current
-  if (!isRingValid(next)) return current
+  if (!isRingValid(next) || !paddingsRespectRing(next)) return current
   const cornerRadiusMm = commitCornerRadius(
     current.cornerRadiusMm,
     next.cornerRadiusMm,

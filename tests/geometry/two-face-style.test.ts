@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialTokenDesign } from '../../src/domain/token-design'
+import { initialTokenDesign, withSoleElement } from '../../src/domain/token-design'
 import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
 
 describe('two face style', () => {
@@ -17,13 +17,15 @@ describe('two face style', () => {
       ...initialTokenDesign,
       thicknessMm: 3,
       principal: { ...initialTokenDesign.principal, featureStyle: 'flush' },
-      opposite: {
-        ...initialTokenDesign.opposite,
-        content: { kind: 'icon', icon: 'star', emoji: '' },
-        ring: { ...initialTokenDesign.opposite.ring, enabled: false },
-        featureStyle: 'raised',
-        detailHeightMm: 0.8,
-      },
+      opposite: withSoleElement(
+        {
+          ...initialTokenDesign.opposite,
+          ring: { ...initialTokenDesign.opposite.ring, enabled: false },
+          featureStyle: 'raised',
+          detailHeightMm: 0.8,
+        },
+        { content: { kind: 'icon', icon: 'star', emoji: '' } },
+      ),
     })
     const bounds = geometryBounds(solids.union)
     expect(bounds.minZ).toBeCloseTo(0, 2)
@@ -35,14 +37,19 @@ describe('two face style', () => {
     const solids = await buildToken({
       ...initialTokenDesign,
       thicknessMm: 1.6,
-      principal: { ...initialTokenDesign.principal, content: text, featureStyle: 'engraved', detailHeightMm: 1.2 },
-      opposite: {
-        ...initialTokenDesign.opposite,
-        content: text,
-        ring: { ...initialTokenDesign.opposite.ring, enabled: false },
-        featureStyle: 'engraved',
-        detailHeightMm: 1.2,
-      },
+      principal: withSoleElement(
+        { ...initialTokenDesign.principal, featureStyle: 'engraved', detailHeightMm: 1.2 },
+        { content: text },
+      ),
+      opposite: withSoleElement(
+        {
+          ...initialTokenDesign.opposite,
+          ring: { ...initialTokenDesign.opposite.ring, enabled: false },
+          featureStyle: 'engraved',
+          detailHeightMm: 1.2,
+        },
+        { content: text },
+      ),
     })
     expect(solids.base.getAttribute('position').count).toBeGreaterThan(0)
     expect(geometryBounds(solids.union).maxZ - geometryBounds(solids.union).minZ).toBeCloseTo(1.6, 1)
