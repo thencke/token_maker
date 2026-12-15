@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { sanitizeText } from '../../src/domain/validate'
+import { initialTokenDesign } from '../../src/domain/token-design'
+import { sansContours } from '../../src/geometry/display-fonts'
+import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
+import type { Vec2 } from '../../src/geometry/profiles'
+
+function bounds(contours: Vec2[][]) {
+  const points = contours.flat()
+  const xs = points.map((point) => point[0])
+  const ys = points.map((point) => point[1])
+  return { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }
+}
+
+describe('text characters', () => {
+  it('keeps every character in the token text', () => {
+    expect(sanitizeText('Ação!', 8)).toBe('Ação!')
+    expect(sanitizeText('São Paulo extra', 12)).toBe('São Paulo ex')
+  })
+
+  it('draws an accented word on the token', async () => {
+    const plain = await sansContours('Acao')
+    const accented = await sansContours('Ação')
+    expect(accented.length).toBeGreaterThan(0)
+    expect(accented).not.toEqual(plain)
+    const solids = await buildToken({
+      ...initialTokenDesign,
+      principal: { ...initialTokenDesign.principal, content: { kind: 'text', label: 'Ação', font: 'sans' } },
+    })
+    expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
+  })
+
+  it('wraps at spaces and lets a long word pass the edge', async () => {
+    const wrapped = bounds(await sansContours('AA AA AA AA', 12))
+    const single = bounds(await sansContours('AAAAAAAA', 12))
+    expect(wrapped.height).toBeGreaterThan(single.height)
+    const longWord = bounds(await sansContours('Supercalifragilistic', 8))
+    expect(longWord.width).toBeGreaterThan(8)
+  })
+})

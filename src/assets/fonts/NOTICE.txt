@@ -1,0 +1,26 @@
+Noto Sans (latin subset) and Noto Emoji
+Copyright Google LLC
+Licensed under the SIL Open Font License, Version 1.1.
+
+Lobster-Regular.ttf
+Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font)
+Licensed under the SIL Open Font License, Version 1.1, with Reserved Font Name "Lobster".
+See Lobster-OFL.txt.
+
+LuckiestGuy-Regular.ttf
+Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Licensed under the Apache License, Version 2.0.
+See LuckiestGuy-LICENSE.txt.
+
+Margarine-Regular.ttf
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Licensed under the SIL Open Font License, Version 1.1, with Reserved Font Name "Margarine".
+See Margarine-OFL.txt.
+
+UncialAntiqua-Regular.ttf
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Licensed under the SIL Open Font License, Version 1.1, with Reserved Font Name "Uncial Antiqua".
+See UncialAntiqua-OFL.txt.
+
+The font files in this folder are unmodified.
+https://openfontlicense.org

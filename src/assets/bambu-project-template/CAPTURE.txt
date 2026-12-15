@@ -1,0 +1,16 @@
+Captured on 2026-12-15 from the Bambu Studio application installed at
+/Applications/BambuStudio.app.
+
+scripts/capture-bambu-profile.mjs resolves the inheritance of these system profiles
+and writes project_settings.json:
+
+- machine: Bambu Lab P2S 0.4 nozzle
+- process: 0.20mm Standard @BBL P2S
+- filament: Bambu PLA Basic @BBL P2S, duplicated so the project has two PLA slots
+
+The runtime replaces filament_colour with the two colours chosen in the maker.
+This file is not taken from the reference website.
+
+To refresh the template, install Bambu Studio and run:
+
+node scripts/capture-bambu-profile.mjs

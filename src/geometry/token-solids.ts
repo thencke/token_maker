@@ -1,0 +1,242 @@
+import { BufferAttribute, BufferGeometry } from 'three'
+import type { CrossSection, Mesh } from 'manifold-3d'
+import {
+  engravedInsertMm,
+  faceHasFeature,
+  faceSides,
+  inwardPocketMm,
+  resolvedFace,
+  type FaceDesign,
+  type FaceSide,
+  type TokenDesign,
+} from '../domain/token-design'
+import { contentContours } from './content-shapes'
+import { manifoldKernel, releaseManifold } from './manifold'
+import { mirrorPointsX, profilePoints, scalePoints, type Vec2 } from './profiles'
+
+export interface TokenSolids {
+  base: BufferGeometry
+  detail: BufferGeometry
+  union: BufferGeometry
+}
+
+export async function buildToken(design: TokenDesign): Promise<TokenSolids> {
+  const kernel = await manifoldKernel()
+  const { CrossSection, Manifold } = kernel
+  const outer = profilePoints(design.shape, design.sizeMm)
+  const baseSection = new CrossSection([outer])
+  let baseSolid = Manifold.extrude(baseSection, design.thicknessMm)
+  let detailSolid: InstanceType<typeof Manifold> | null = null
+  const sections: CrossSection[] = []
+
+  for (const side of faceSides) {
+    const face = resolvedFace(design, side)
+    const padding = face.ring.contentPaddingMm
+    const box = Math.max(0.6, design.sizeMm - padding * 2)
+    const contours = await contentContours(face.content, box)
+    const placed = side === 'opposite' ? mirrorPointsX(contours) : contours
+    const contentSection = placed.length > 0 ? CrossSection.evenOdd(placed) : null
+    const ringSection = ringBand(design, face, outer, CrossSection)
+    const detailSection = combineSections(ringSection, contentSection)
+    if (!detailSection || detailSection.isEmpty()) {
+      releaseManifold(detailSection)
+      continue
+    }
+    sections.push(detailSection)
+    const placedDetail = placeFace(design, side, face, detailSection, Manifold)
+    detailSolid = unite(detailSolid, placedDetail.detail)
+    if (placedDetail.pocket) {
+      const carved = baseSolid.subtract(placedDetail.pocket)
+      releaseManifold(baseSolid)
+      releaseManifold(placedDetail.pocket)
+      baseSolid = carved
+    }
+  }
+
+  const lift = oppositeLift(design)
+  if (lift > 0) {
+    const liftedBase = baseSolid.translate(0, 0, lift)
+    releaseManifold(baseSolid)
+    baseSolid = liftedBase
+    if (detailSolid) {
+      const liftedDetail = detailSolid.translate(0, 0, lift)
+      releaseManifold(detailSolid)
+      detailSolid = liftedDetail
+    }
+  }
+
+  const unionSolid = detailSolid ? baseSolid.add(detailSolid) : baseSolid
+  const solids = {
+    base: meshToGeometry(baseSolid.getMesh()),
+    detail: detailSolid ? meshToGeometry(detailSolid.getMesh()) : emptyGeometry(),
+    union: meshToGeometry(unionSolid.getMesh()),
+  }
+  releaseManifold(baseSolid)
+  releaseManifold(detailSolid)
+  if (unionSolid !== baseSolid) releaseManifold(unionSolid)
+  for (const section of sections) releaseManifold(section)
+  releaseManifold(baseSection)
+  return solids
+}
+
+function oppositeLift(design: TokenDesign): number {
+  const face = resolvedFace(design, 'opposite')
+  if (face.featureStyle === 'raised' && faceHasFeature(face)) return face.detailHeightMm
+  return 0
+}
+
+function placeFace(
+  design: TokenDesign,
+  side: FaceSide,
+  face: FaceDesign,
+  detailSection: CrossSection,
+  Manifold: Awaited<ReturnType<typeof manifoldKernel>>['Manifold'],
+): { detail: InstanceType<typeof Manifold>; pocket: InstanceType<typeof Manifold> | null } {
+  const pocketMm = inwardPocketMm(design, side)
+  const detailDepth = detailDepthMm(face, pocketMm)
+  const z = faceOrigin(design.thicknessMm, side, face, pocketMm, detailDepth)
+  const extruded = Manifold.extrude(detailSection, detailDepth)
+  const detail = extruded.translate(0, 0, z)
+  releaseManifold(extruded)
+  if (face.featureStyle === 'raised' || pocketMm <= 0) return { detail, pocket: null }
+  const pocketStart = side === 'principal' ? design.thicknessMm - pocketMm : 0
+  const pocket = Manifold.extrude(detailSection, pocketMm).translate(0, 0, pocketStart)
+  return { detail, pocket }
+}
+
+function detailDepthMm(face: FaceDesign, pocketMm: number): number {
+  switch (face.featureStyle) {
+    case 'raised':
+      return face.detailHeightMm
+    case 'flush':
+      return pocketMm
+    case 'engraved':
+      return engravedInsertMm(face.detailHeightMm, pocketMm)
+    default: {
+      const unreachable: never = face.featureStyle
+      return unreachable
+    }
+  }
+}
+
+function faceOrigin(thickness: number, side: FaceSide, face: FaceDesign, pocket: number, detailDepth: number): number {
+  switch (side) {
+    case 'principal':
+      switch (face.featureStyle) {
+        case 'raised':
+          return thickness
+        case 'flush':
+        case 'engraved':
+          return thickness - pocket
+        default: {
+          const unreachable: never = face.featureStyle
+          return unreachable
+        }
+      }
+    case 'opposite':
+      switch (face.featureStyle) {
+        case 'raised':
+          return -face.detailHeightMm
+        case 'engraved':
+          return pocket - detailDepth
+        case 'flush':
+          return 0
+        default: {
+          const unreachable: never = face.featureStyle
+          return unreachable
+        }
+      }
+    default: {
+      const unreachable: never = side
+      return unreachable
+    }
+  }
+}
+
+function unite<T extends { add: (other: T) => T }>(current: T | null, next: T): T {
+  if (!current) return next
+  const combined = current.add(next)
+  releaseManifold(current as unknown as Parameters<typeof releaseManifold>[0])
+  releaseManifold(next as unknown as Parameters<typeof releaseManifold>[0])
+  return combined
+}
+
+function combineSections(ring: CrossSection | null, content: CrossSection | null): CrossSection | null {
+  if (ring && content) {
+    const combined = ring.add(content)
+    releaseManifold(ring)
+    releaseManifold(content)
+    return combined
+  }
+  return ring ?? content
+}
+
+function emptyGeometry(): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(0), 3))
+  return geometry
+}
+
+function ringBand(
+  design: TokenDesign,
+  face: FaceDesign,
+  outer: Vec2[],
+  CrossSection: {
+    new (contours: Vec2[][]): CrossSection
+    evenOdd(contours: Vec2[][]): CrossSection
+  },
+): CrossSection | null {
+  if (!face.ring.enabled) return null
+  const outerFactor = 1 - (face.ring.insetMm * 2) / design.sizeMm
+  const innerFactor = 1 - ((face.ring.insetMm + face.ring.widthMm) * 2) / design.sizeMm
+  const outerSection = new CrossSection([scalePoints(outer, Math.max(outerFactor, 0.05))])
+  const innerSection = new CrossSection([scalePoints(outer, Math.max(innerFactor, 0.02))])
+  const band = outerSection.subtract(innerSection)
+  releaseManifold(outerSection)
+  releaseManifold(innerSection)
+  return band
+}
+
+function meshToGeometry(mesh: Mesh): BufferGeometry {
+  const geometry = new BufferGeometry()
+  const stride = mesh.numProp
+  const positions = new Float32Array(mesh.triVerts.length * 3)
+  for (let index = 0; index < mesh.triVerts.length; index += 1) {
+    const vertex = mesh.triVerts[index] * stride
+    positions[index * 3] = mesh.vertProperties[vertex]
+    positions[index * 3 + 1] = mesh.vertProperties[vertex + 1]
+    positions[index * 3 + 2] = mesh.vertProperties[vertex + 2]
+  }
+  geometry.setAttribute('position', new BufferAttribute(positions, 3))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+export function geometryBounds(geometry: BufferGeometry): {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+  minZ: number
+  maxZ: number
+} {
+  const position = geometry.getAttribute('position')
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  let minZ = Infinity
+  let maxZ = -Infinity
+  for (let index = 0; index < position.count; index += 1) {
+    const x = position.getX(index)
+    const y = position.getY(index)
+    const z = position.getZ(index)
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+    minZ = Math.min(minZ, z)
+    maxZ = Math.max(maxZ, z)
+  }
+  return { minX, maxX, minY, maxY, minZ, maxZ }
+}
