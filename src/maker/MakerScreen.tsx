@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { cloneTokenDesign, designEquals } from '../domain/design-equality'
 import { evaluateQr, faceQrBlockers } from '../domain/qr-preflight'
 import {
+  deletePreset,
+  listPresets,
+  savePreset,
+  type ModelPreset,
+} from '../domain/preset-storage'
+import {
   activeElement,
+  createDefaultTokenDesign,
   duplicateFaceElement,
   faceSides,
-  initialTokenDesign,
   removeElement,
   resolvedFace,
   setMirror,
@@ -42,12 +49,17 @@ import { PlacementDialog } from './controls/PlacementDialog'
 import { FeatureControls } from './controls/FeatureControls'
 import { IconControls } from './controls/IconControls'
 import { MeasureControls } from './controls/MeasureControls'
+import { PresetControls } from './controls/PresetControls'
 import { QrControls } from './controls/QrControls'
 import { RingControls } from './controls/RingControls'
+import { SavePresetDialog } from './controls/SavePresetDialog'
 import { ShapeControls } from './controls/ShapeControls'
 import { SvgControls } from './controls/SvgControls'
 import { TextControls } from './controls/TextControls'
+import { UnsavedChangesDialog } from './controls/UnsavedChangesDialog'
 import { TokenPreview } from './preview/TokenPreview'
+
+type PendingAction = { type: 'new' } | { type: 'switch'; presetId: string | null }
 
 const exportFailure = 'A exportação falhou. Tente de novo ou simplifique o desenho.'
 
@@ -57,13 +69,23 @@ const faceLabels: Record<FaceSide, string> = {
 }
 
 export function MakerScreen() {
-  const [design, setDesign] = useState<TokenDesign>(initialTokenDesign)
+  const [design, setDesign] = useState<TokenDesign>(() => createDefaultTokenDesign())
+  const [savedSnapshot, setSavedSnapshot] = useState<TokenDesign>(() => createDefaultTokenDesign())
+  const [activePresetId, setActivePresetId] = useState<string | null>(null)
+  const [presets, setPresets] = useState<ModelPreset[]>([])
+  const [presetError, setPresetError] = useState<string | null>(null)
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [unsavedOpen, setUnsavedOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [solids, setSolids] = useState<TokenSolids | null>(null)
   const [preparing, setPreparing] = useState(true)
   const [geometryError, setGeometryError] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [svgErrors, setSvgErrors] = useState<Record<string, string | null>>({})
   const [placementOpen, setPlacementOpen] = useState(false)
+  const savedSnapshotRef = useRef(savedSnapshot)
+  savedSnapshotRef.current = savedSnapshot
+  const isDirty = !designEquals(design, savedSnapshot)
   const editingSide: FaceSide = design.mirror ? 'principal' : design.activeFace
   const editingFace = resolvedFace(design, editingSide)
   const selectedElement = activeElement(editingFace)
@@ -74,6 +96,10 @@ export function MakerScreen() {
   const issues = useMemo(() => pieceIssues(design, svgErrors), [design, svgErrors])
 
   useEffect(() => {
+    refreshPresets()
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     setPreparing(true)
     const timer = window.setTimeout(() => {
@@ -81,7 +107,9 @@ export function MakerScreen() {
         .then((fitted) => {
           if (cancelled) return null
           if (fitted !== design) {
+            const wasClean = designEquals(design, savedSnapshotRef.current)
             setDesign(fitted)
+            if (wasClean) setSavedSnapshot(cloneTokenDesign(fitted))
             return null
           }
           return buildToken(fitted)
@@ -105,6 +133,113 @@ export function MakerScreen() {
   }, [design])
 
   const blocked = preparing || solids === null || geometryError !== null || issues.length > 0
+
+  function refreshPresets() {
+    const listed = listPresets()
+    if (!listed.ok) {
+      setPresetError(listed.message)
+      setPresets([])
+      return
+    }
+    setPresets(listed.value)
+  }
+
+  function applyWorkingDesign(next: TokenDesign, presetId: string | null) {
+    const clone = cloneTokenDesign(next)
+    setDesign(clone)
+    setSavedSnapshot(cloneTokenDesign(clone))
+    setActivePresetId(presetId)
+    setSvgErrors({})
+    setExportError(null)
+    setPresetError(null)
+  }
+
+  function requestNewModel() {
+    if (!isDirty && activePresetId === null && designEquals(design, createDefaultTokenDesign())) {
+      applyWorkingDesign(createDefaultTokenDesign(), null)
+      return
+    }
+    if (!isDirty) {
+      applyWorkingDesign(createDefaultTokenDesign(), null)
+      return
+    }
+    setPendingAction({ type: 'new' })
+    setUnsavedOpen(true)
+  }
+
+  function requestSwitch(presetId: string | null) {
+    if (presetId === activePresetId) return
+    if (presetId === null && activePresetId === null) {
+      requestNewModel()
+      return
+    }
+    if (!isDirty) {
+      if (presetId === null) {
+        applyWorkingDesign(createDefaultTokenDesign(), null)
+        return
+      }
+      const preset = presets.find((item) => item.id === presetId)
+      if (!preset) {
+        setPresetError('Modelo não encontrado na lista.')
+        return
+      }
+      applyWorkingDesign(preset.design, preset.id)
+      return
+    }
+    setPendingAction({ type: 'switch', presetId })
+    setUnsavedOpen(true)
+  }
+
+  function proceedPendingAction() {
+    const pending = pendingAction
+    setPendingAction(null)
+    setUnsavedOpen(false)
+    setSaveOpen(false)
+    if (!pending) return
+    if (pending.type === 'new') {
+      applyWorkingDesign(createDefaultTokenDesign(), null)
+      return
+    }
+    if (pending.presetId === null) {
+      applyWorkingDesign(createDefaultTokenDesign(), null)
+      return
+    }
+    const preset = presets.find((item) => item.id === pending.presetId)
+    if (!preset) {
+      refreshPresets()
+      setPresetError('Modelo não encontrado na lista.')
+      return
+    }
+    applyWorkingDesign(preset.design, preset.id)
+  }
+
+  function handleSaveConfirm(name: string, overwrite: boolean) {
+    const result = savePreset({ name, design, overwrite })
+    if (!result.ok) {
+      setPresetError(result.message)
+      return
+    }
+    setPresetError(null)
+    refreshPresets()
+    setActivePresetId(result.value.id)
+    setSavedSnapshot(cloneTokenDesign(design))
+    setSaveOpen(false)
+    if (pendingAction) proceedPendingAction()
+  }
+
+  function handleDeleteActive() {
+    if (!activePresetId) return
+    const confirmed = window.confirm('Remover este modelo salvo da lista? A peça em edição permanece.')
+    if (!confirmed) return
+    const result = deletePreset(activePresetId)
+    if (!result.ok) {
+      setPresetError(result.message)
+      return
+    }
+    setActivePresetId(null)
+    setSavedSnapshot(cloneTokenDesign(design))
+    refreshPresets()
+  }
 
   function update(next: TokenDesign) {
     setExportError(null)
@@ -189,7 +324,47 @@ export function MakerScreen() {
       <header className="shrink-0 border-b px-4 py-3">
         <p className="font-semibold">Criador de fichas</p>
         <p className="text-sm text-muted-foreground">Peças para jogos de tabuleiro, neste computador.</p>
+        <PresetControls
+          presets={presets}
+          activePresetId={activePresetId}
+          isDirty={isDirty}
+          error={presetError}
+          onRequestSave={() => {
+            setPresetError(null)
+            setSaveOpen(true)
+          }}
+          onRequestNew={requestNewModel}
+          onSelectPreset={(presetId) => requestSwitch(presetId)}
+          onSelectNew={() => requestSwitch(null)}
+          onDeleteActive={handleDeleteActive}
+        />
       </header>
+      <UnsavedChangesDialog
+        open={unsavedOpen}
+        title="Salvar alterações?"
+        description="Há alterações não salvas no modelo atual. Deseja salvá-las antes de continuar?"
+        onCancel={() => {
+          setUnsavedOpen(false)
+          setPendingAction(null)
+        }}
+        onDiscard={proceedPendingAction}
+        onSave={() => {
+          setUnsavedOpen(false)
+          setSaveOpen(true)
+        }}
+      />
+      <SavePresetDialog
+        open={saveOpen}
+        presets={presets}
+        initialName={presets.find((preset) => preset.id === activePresetId)?.displayName ?? ''}
+        onCancel={() => {
+          setSaveOpen(false)
+          if (pendingAction) {
+            setUnsavedOpen(true)
+          }
+        }}
+        onConfirm={handleSaveConfirm}
+      />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside aria-label="Parâmetros" className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto border-b p-5 lg:w-[38rem] lg:flex-none lg:border-r lg:border-b-0">
           <div>
