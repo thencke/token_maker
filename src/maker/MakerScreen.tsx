@@ -339,7 +339,13 @@ export function MakerScreen() {
           </p>
         </aside>
         <div className="flex h-[42dvh] shrink-0 flex-col lg:h-auto lg:min-h-0 lg:flex-1">
-          <TokenPreview design={design} base={solids?.base ?? null} detail={solids?.detail ?? null} preparing={preparing} />
+          <TokenPreview
+            design={design}
+            viewFace={design.mirror ? 'principal' : design.activeFace}
+            base={solids?.base ?? null}
+            detail={solids?.detail ?? null}
+            preparing={preparing}
+          />
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
             <div>
               <p className="font-semibold">Pronto para fatiar</p>
