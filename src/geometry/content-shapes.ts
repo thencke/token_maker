@@ -2,7 +2,8 @@ import { Shape, ShapePath, Vector2 } from 'three'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import type { Content, QrContent, TextFont } from '../domain/token-design'
 import { encodeQrPayload, qrSymbol } from '../domain/qr-preflight'
-import { displayContours, sansContours } from './display-fonts'
+import { displayContours, loadSansFont, mixedContours, sansContours } from './display-fonts'
+import { loadGoogleFont } from './google-fonts'
 import { emojiRectangles } from './emoji'
 import { iconSvgs } from './icons'
 import type { Vec2 } from './profiles'
@@ -11,6 +12,10 @@ export async function contentContours(content: Content, boxWidth: number, boxHei
   switch (content.kind) {
     case 'text': {
       if (!content.label.trim()) return []
+      if (content.remoteFont) {
+        const [primary, fallback] = await Promise.all([loadGoogleFont(content.remoteFont), loadSansFont()])
+        return mixedContours(primary, fallback, content.label, boxWidth, boxHeight)
+      }
       return textContours(content.label, content.font, boxWidth, boxHeight)
     }
     case 'icon':
@@ -38,6 +43,14 @@ async function textContours(label: string, font: TextFont, boxWidth: number, box
     case 'luckiest-guy':
     case 'margarine':
     case 'uncial-antiqua':
+    case 'heavy-sans':
+    case 'condensed':
+    case 'monospace':
+    case 'slab':
+    case 'gothic':
+    case 'stencil':
+    case 'block':
+    case 'futuristic':
       return displayContours(label, font, boxWidth, boxHeight)
     default: {
       const unreachable: never = font
@@ -48,6 +61,19 @@ async function textContours(label: string, font: TextFont, boxWidth: number, box
 
 async function dotContours(label: string, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
   return rasterCircles(await sansContours(label, boxWidth, boxHeight), Math.min(boxWidth, boxHeight) / 14)
+}
+
+export async function dotSampleCircles(): Promise<Array<[number, number, number]>> {
+  const contours = await dotContours('Aa1', 48, 16)
+  return contours.map((ring) => {
+    const xs = ring.map((point) => point[0])
+    const ys = ring.map((point) => point[1])
+    const minX = Math.min(...xs)
+    const maxX = Math.max(...xs)
+    const minY = Math.min(...ys)
+    const maxY = Math.max(...ys)
+    return [(minX + maxX) / 2, (minY + maxY) / 2, (maxX - minX) / 2]
+  })
 }
 
 function svgContours(source: string): Vec2[][] {

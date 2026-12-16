@@ -25,7 +25,10 @@ describe('text characters', () => {
     expect(accented).not.toEqual(plain)
     const solids = await buildToken({
       ...initialTokenDesign,
-      principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: 'Ação', font: 'sans' } }),
+      principal: withSoleElement(
+        { ...initialTokenDesign.principal, featureStyle: 'raised' },
+        { content: { kind: 'text', label: 'Ação', font: 'sans' } },
+      ),
     })
     expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
   })

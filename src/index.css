@@ -128,3 +128,56 @@
     @apply font-sans;
     }
 }
+
+@font-face {
+  font-family: "Token Sans";
+  src: url("./assets/fonts/NotoSans-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Lobster";
+  src: url("./assets/fonts/Lobster-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Luckiest Guy";
+  src: url("./assets/fonts/LuckiestGuy-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Margarine";
+  src: url("./assets/fonts/Margarine-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Uncial Antiqua";
+  src: url("./assets/fonts/UncialAntiqua-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Heavy Sans";
+  src: url("./assets/fonts/ArchivoBlack-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Condensed";
+  src: url("./assets/fonts/BarlowCondensed-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Monospace";
+  src: url("./assets/fonts/SpaceMono-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Slab";
+  src: url("./assets/fonts/ZillaSlab-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Gothic";
+  src: url("./assets/fonts/UnifrakturCook-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Stencil";
+  src: url("./assets/fonts/SairaStencilOne-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Block";
+  src: url("./assets/fonts/PressStart2P-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Token Futuristic";
+  src: url("./assets/fonts/Audiowide-Regular.ttf") format("truetype");
+}

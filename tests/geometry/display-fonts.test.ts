@@ -25,7 +25,10 @@ describe('display fonts', () => {
     for (const font of displayFonts) {
       const solids = await buildToken({
         ...initialTokenDesign,
-        principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: 'A1', font } }),
+        principal: withSoleElement(
+          { ...initialTokenDesign.principal, featureStyle: 'raised' },
+          { content: { kind: 'text', label: 'A1', font } },
+        ),
       })
       expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
     }

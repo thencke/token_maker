@@ -35,7 +35,7 @@ describe('finish', () => {
     for (const detailHeightMm of [0.6, 0.8, 1.2] as const) {
       const solids = await buildToken({
         ...initialTokenDesign,
-        principal: { ...initialTokenDesign.principal, detailHeightMm },
+        principal: { ...initialTokenDesign.principal, featureStyle: 'raised', detailHeightMm },
       })
       const bounds = geometryBounds(solids.union)
       expect(bounds.maxZ).toBeCloseTo(initialTokenDesign.thicknessMm + detailHeightMm, 1)

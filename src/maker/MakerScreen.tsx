@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { evaluateQr, faceQrBlockers } from '../domain/qr-preflight'
 import {
   activeElement,
+  duplicateFaceElement,
   faceSides,
   initialTokenDesign,
   removeElement,
@@ -9,6 +10,7 @@ import {
   setMirror,
   type Content,
   type DetailHeight,
+  type DuplicateTarget,
   type FaceDesign,
   type FaceElement,
   type FaceSide,
@@ -107,6 +109,10 @@ export function MakerScreen() {
   function update(next: TokenDesign) {
     setExportError(null)
     setDesign((current) => commitDesign(current, next))
+  }
+
+  function duplicate(elementId: string, target: DuplicateTarget) {
+    update(duplicateFaceElement(design, elementId, target))
   }
 
   function updateFace(nextFace: FaceDesign) {
@@ -226,7 +232,14 @@ export function MakerScreen() {
             <h2 className="text-sm font-medium">Elementos</h2>
           <div className="grid gap-3">
             <div className="flex items-start gap-3">
-              <ElementList face={editingFace} widthMm={design.widthMm} heightMm={design.heightMm} onChange={updateFace} />
+              <ElementList
+                design={design}
+                face={editingFace}
+                widthMm={design.widthMm}
+                heightMm={design.heightMm}
+                onChange={updateFace}
+                onDuplicate={duplicate}
+              />
               <div className="grid min-w-0 flex-1 content-start gap-3 rounded-lg border p-3">
                 {selectedElement ? (
                   <>
@@ -235,7 +248,16 @@ export function MakerScreen() {
                       <ContentMode content={selectedElement.content} onChange={(content) => editActiveElement({ content })} />
                     </div>
                     {selectedElement.content.kind === 'text' ? (
-                      <TextControls content={selectedElement.content} onChange={(content: TextContent) => editActiveElement({ content })} />
+                      <TextControls
+                        content={selectedElement.content}
+                        faceLabel={faceLabels[editingSide]}
+                        elementNumber={editingFace.elements.findIndex((element) => element.id === selectedElement.id) + 1}
+                        boxWidth={Math.max(0.6, design.widthMm - selectedElement.contentPaddingMm * 2)}
+                        boxHeight={Math.max(0.6, design.heightMm - selectedElement.contentPaddingMm * 2)}
+                        scaleX={selectedElement.scaleX}
+                        scaleY={selectedElement.scaleY}
+                        onChange={(content: TextContent) => editActiveElement({ content })}
+                      />
                     ) : null}
                     {selectedElement.content.kind === 'icon' ? (
                       <IconControls

@@ -13,12 +13,12 @@ function design(patch: Partial<TokenDesign> & { content?: Content }): TokenDesig
 }
 
 describe('text tokens', () => {
-  it('builds the default solid at 32 × 32 × 3.8 mm', async () => {
+  it('builds the default solid at 32 × 32 × 3 mm', async () => {
     const solids = await buildToken(initialTokenDesign)
     const bounds = geometryBounds(solids.union)
     expect(bounds.maxX - bounds.minX).toBeCloseTo(32, 0)
     expect(bounds.maxY - bounds.minY).toBeCloseTo(32, 0)
-    expect(bounds.maxZ - bounds.minZ).toBeCloseTo(3.8, 1)
+    expect(bounds.maxZ - bounds.minZ).toBeCloseTo(3, 1)
     expect(bounds.minZ).toBeCloseTo(0, 2)
     expect(solids.union.getAttribute('position').count).toBeGreaterThan(0)
   })
@@ -44,7 +44,7 @@ describe('text tokens', () => {
     )
     const bounds = geometryBounds(solids.union)
     expect(bounds.maxX - bounds.minX).toBeCloseTo(25, 0)
-    expect(bounds.maxZ).toBeGreaterThan(3)
+    expect(bounds.maxZ).toBeCloseTo(3, 1)
     const stl = geometryToStl(solids.union)
     expect(stl.size).toBeGreaterThan(80)
   })

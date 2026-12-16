@@ -24,3 +24,44 @@ See UncialAntiqua-OFL.txt.
 
 The font files in this folder are unmodified.
 https://openfontlicense.org
+
+ArchivoBlack-Regular.ttf
+Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+Licensed under the SIL Open Font License, Version 1.1.
+See ArchivoBlack-OFL.txt.
+
+BarlowCondensed-Bold.ttf
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Licensed under the SIL Open Font License, Version 1.1.
+See BarlowCondensed-OFL.txt.
+
+SpaceMono-Bold.ttf
+Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+Licensed under the SIL Open Font License, Version 1.1.
+See SpaceMono-OFL.txt.
+
+ZillaSlab-Bold.ttf
+Copyright 2017, The Mozilla Foundation
+Licensed under the SIL Open Font License, Version 1.1.
+See ZillaSlab-OFL.txt.
+
+UnifrakturCook-Bold.ttf
+Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturCook.
+Copyright (c) 2009, Peter Wiegel.
+Licensed under the SIL Open Font License, Version 1.1.
+See UnifrakturCook-OFL.txt.
+
+SairaStencilOne-Regular.ttf
+Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira/SairaStencil)
+Licensed under the SIL Open Font License, Version 1.1.
+See SairaStencilOne-OFL.txt.
+
+PressStart2P-Regular.ttf
+Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+Licensed under the SIL Open Font License, Version 1.1.
+See PressStart2P-OFL.txt.
+
+Audiowide-Regular.ttf
+Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Name "Audiowide"
+Licensed under the SIL Open Font License, Version 1.1.
+See Audiowide-OFL.txt.

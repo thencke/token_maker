@@ -46,8 +46,10 @@ export function TokenPreview({ design, base, detail, preparing }: TokenPreviewPr
         : null
     if (detailMesh) scene.add(detailMesh)
     const viewDiameter = 96
-    camera.position.set(viewDiameter * 0.55, viewDiameter * 0.72, viewDiameter * 0.95)
-    controls.target.set(0, 0, 2)
+    const targetZ = 2
+    camera.up.set(0, 1, 0)
+    camera.position.set(0, 0, targetZ + viewDiameter * 1.3)
+    controls.target.set(0, 0, targetZ)
     controls.update()
 
     const resize = () => {

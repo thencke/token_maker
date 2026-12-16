@@ -6,7 +6,10 @@ import { buildToken, geometryBounds } from '../../src/geometry/token-solids'
 function piece(opposite: Content): TokenDesign {
   return {
     ...initialTokenDesign,
-    principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label: '+5', font: 'sans' } }),
+    principal: withSoleElement(
+      { ...initialTokenDesign.principal, featureStyle: 'raised' },
+      { content: { kind: 'text', label: '+5', font: 'sans' } },
+    ),
     opposite: withSoleElement(
       { ...initialTokenDesign.opposite, featureStyle: 'raised', detailHeightMm: 0.8 },
       { content: opposite },

@@ -33,14 +33,37 @@ export interface Ring {
   insetMm: number
 }
 
-export const textFonts = ['sans', 'dots', 'lobster', 'luckiest-guy', 'margarine', 'uncial-antiqua'] as const
+export const textFonts = [
+  'sans',
+  'dots',
+  'lobster',
+  'luckiest-guy',
+  'margarine',
+  'uncial-antiqua',
+  'heavy-sans',
+  'condensed',
+  'monospace',
+  'slab',
+  'gothic',
+  'stencil',
+  'block',
+  'futuristic',
+] as const
 
 export type TextFont = (typeof textFonts)[number]
+
+export interface RemoteFont {
+  id: string
+  family: string
+  style: 'normal' | 'italic'
+  weight: number
+}
 
 export interface TextContent {
   kind: 'text'
   label: string
   font: TextFont
+  remoteFont?: RemoteFont
 }
 
 export interface IconContent {
@@ -162,7 +185,7 @@ const initialPrincipal: FaceDesign = {
   elements: [initialElement],
   activeElementId: initialElementId,
   ring: initialRing,
-  featureStyle: 'raised',
+  featureStyle: 'flush',
   detailHeightMm: 0.8,
 }
 
@@ -170,7 +193,7 @@ const initialOpposite: FaceDesign = {
   elements: [],
   activeElementId: null,
   ring: { ...initialRing, enabled: false },
-  featureStyle: 'raised',
+  featureStyle: 'flush',
   detailHeightMm: 0.8,
 }
 
@@ -239,6 +262,147 @@ export function addElement(face: FaceDesign, widthMm: number, heightMm: number):
   if (!(contentPaddingMm >= bounds.minimum) || !(contentPaddingMm < bounds.maximum)) return null
   const element = createFaceElement({ contentPaddingMm })
   return { ...face, elements: [...face.elements, element], activeElementId: element.id }
+}
+
+export type DuplicateTarget = 'same-face' | 'other-face'
+
+export interface DuplicateCommand {
+  enabled: boolean
+  reason: string | null
+}
+
+export interface DuplicateAvailability {
+  sameFace: DuplicateCommand
+  otherFace: DuplicateCommand
+}
+
+const sameFaceFullReason = 'Uma face aceita até seis elementos.'
+const mirrorOtherFaceReason = 'A face oposta repete a face principal.'
+
+function otherFaceFullReason(destination: FaceSide): string {
+  switch (destination) {
+    case 'opposite':
+      return 'A face oposta aceita até seis elementos.'
+    case 'principal':
+      return 'A face principal aceita até seis elementos.'
+    default: {
+      const unreachable: never = destination
+      return unreachable
+    }
+  }
+}
+
+function otherSide(side: FaceSide): FaceSide {
+  switch (side) {
+    case 'principal':
+      return 'opposite'
+    case 'opposite':
+      return 'principal'
+    default: {
+      const unreachable: never = side
+      return unreachable
+    }
+  }
+}
+
+function editingSide(design: TokenDesign): FaceSide {
+  return design.mirror ? 'principal' : design.activeFace
+}
+
+function cloneFaceElement(source: FaceElement, contentPaddingMm = source.contentPaddingMm): FaceElement {
+  return {
+    id: crypto.randomUUID(),
+    content: structuredClone(source.content),
+    contentPaddingMm,
+    offsetXmm: source.offsetXmm,
+    offsetYmm: source.offsetYmm,
+    scaleX: source.scaleX,
+    scaleY: source.scaleY,
+  }
+}
+
+function paddingForDestination(padding: number, widthMm: number, heightMm: number, ring: Ring): number | null {
+  const bounds = paddingBounds(widthMm, heightMm, ring)
+  let next = padding
+  if (next < bounds.minimum) next = bounds.minimum
+  if (!(next < bounds.maximum)) next = Math.max(bounds.minimum, bounds.maximum - 0.05)
+  if (!(next >= bounds.minimum) || !(next < bounds.maximum)) return null
+  return next
+}
+
+export function duplicateAvailability(design: TokenDesign, elementId: string): DuplicateAvailability {
+  const side = editingSide(design)
+  const face = design[side]
+  const exists = face.elements.some((element) => element.id === elementId)
+  if (!exists) {
+    return {
+      sameFace: { enabled: false, reason: null },
+      otherFace: { enabled: false, reason: null },
+    }
+  }
+  const destination = otherSide(side)
+  const sameFull = face.elements.length >= maxElementsPerFace
+  const otherFull = design[destination].elements.length >= maxElementsPerFace
+  let otherReason: string | null = null
+  if (design.mirror) otherReason = mirrorOtherFaceReason
+  else if (otherFull) otherReason = otherFaceFullReason(destination)
+  return {
+    sameFace: { enabled: !sameFull, reason: sameFull ? sameFaceFullReason : null },
+    otherFace: { enabled: !design.mirror && !otherFull, reason: otherReason },
+  }
+}
+
+export function duplicateFaceElement(design: TokenDesign, elementId: string, target: DuplicateTarget): TokenDesign {
+  const availability = duplicateAvailability(design, elementId)
+  switch (target) {
+    case 'same-face':
+      if (!availability.sameFace.enabled) return design
+      break
+    case 'other-face':
+      if (!availability.otherFace.enabled) return design
+      break
+    default: {
+      const unreachable: never = target
+      return unreachable
+    }
+  }
+  const side = editingSide(design)
+  const face = design[side]
+  const index = face.elements.findIndex((element) => element.id === elementId)
+  const source = face.elements[index]
+  if (!source) return design
+  switch (target) {
+    case 'same-face': {
+      const copy = cloneFaceElement(source)
+      const elements = face.elements.slice()
+      elements.splice(index + 1, 0, copy)
+      const nextFace: FaceDesign = { ...face, elements, activeElementId: copy.id }
+      if (design.mirror) return { ...design, principal: nextFace, opposite: nextFace, activeFace: 'principal' }
+      return { ...design, [side]: nextFace }
+    }
+    case 'other-face': {
+      const destination = otherSide(side)
+      const destinationFace = design[destination]
+      const contentPaddingMm = paddingForDestination(
+        source.contentPaddingMm,
+        design.widthMm,
+        design.heightMm,
+        destinationFace.ring,
+      )
+      if (contentPaddingMm === null) return design
+      const copy = cloneFaceElement(source, contentPaddingMm)
+      const nextDestination: FaceDesign = {
+        ...destinationFace,
+        elements: [...destinationFace.elements, copy],
+        activeElementId: copy.id,
+      }
+      return { ...design, activeFace: destination, [destination]: nextDestination }
+    }
+    default: {
+      const unreachable: never = target
+      return unreachable
+    }
+  }
 }
 
 export function removeElement(face: FaceDesign, id: string): FaceDesign {

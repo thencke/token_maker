@@ -34,7 +34,7 @@ describe('face fit', () => {
   })
 
   it('gives raised faces no pocket and sums only real relief', () => {
-    expect(announcedHeight(initialTokenDesign)).toBe(3.8)
+    expect(announcedHeight(initialTokenDesign)).toBe(3)
     const oneRelief = withFaces(
       { featureStyle: 'flush' },
       { content: { kind: 'icon', icon: 'star', emoji: '' }, featureStyle: 'raised', detailHeightMm: 0.8 },
