@@ -1,4 +1,6 @@
 import {
+  clampTextFontSizeMm,
+  defaultTextFontSizeMm,
   detailHeights,
   faceSides,
   featureStyles,
@@ -108,7 +110,16 @@ function parseFaceElement(raw: unknown): FaceElement | null {
   ) {
     return null
   }
-  return { id: raw.id, content, contentPaddingMm, offsetXmm, offsetYmm, scaleX, scaleY }
+  const isText = content.kind === 'text'
+  return {
+    id: raw.id,
+    content,
+    contentPaddingMm,
+    offsetXmm,
+    offsetYmm,
+    scaleX: isText ? 1 : scaleX,
+    scaleY: isText ? 1 : scaleY,
+  }
 }
 
 function parseContent(raw: unknown): Content | null {
@@ -120,7 +131,12 @@ function parseContent(raw: unknown): Content | null {
       if (!font) return null
       const remoteFont = raw.remoteFont === undefined ? undefined : parseRemoteFont(raw.remoteFont)
       if (raw.remoteFont !== undefined && !remoteFont) return null
-      return remoteFont ? { kind: 'text', label: raw.label, font, remoteFont } : { kind: 'text', label: raw.label, font }
+      const fontSizeMm =
+        raw.fontSizeMm === undefined || raw.fontSizeMm === null
+          ? defaultTextFontSizeMm
+          : clampTextFontSizeMm(typeof raw.fontSizeMm === 'number' ? raw.fontSizeMm : Number.NaN)
+      const base = { kind: 'text' as const, label: raw.label, font, fontSizeMm }
+      return remoteFont ? { ...base, remoteFont } : base
     }
     case 'icon': {
       const icon = parseIconName(raw.icon)

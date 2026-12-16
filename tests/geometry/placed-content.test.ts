@@ -8,7 +8,7 @@ function textPiece(offsetYmm: number): TokenDesign {
     ...initialTokenDesign,
     principal: withSoleElement(
       { ...initialTokenDesign.principal, ring: { ...initialTokenDesign.principal.ring, enabled: false } },
-      { content: { kind: 'text', label: '+10', font: 'sans' }, offsetXmm: 0, offsetYmm },
+      { content: { kind: 'text', label: '+10', font: 'sans', fontSizeMm: 6 }, offsetXmm: 0, offsetYmm },
     ),
   }
 }

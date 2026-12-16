@@ -17,7 +17,7 @@ describe('face elements', () => {
     const next = addElement(initialTokenDesign.principal, 32, 32)
     expect(next).not.toBeNull()
     expect(next?.elements).toHaveLength(2)
-    expect(next?.elements[1]?.content).toEqual({ kind: 'text', label: '', font: 'sans' })
+    expect(next?.elements[1]?.content).toEqual({ kind: 'text', label: '', font: 'sans', fontSizeMm: 6 })
     expect(next?.elements[1]?.offsetXmm).toBe(0)
     expect(next?.elements[1]?.offsetYmm).toBe(0)
     expect(next?.activeElementId).toBe(next?.elements[1]?.id)
@@ -91,7 +91,7 @@ describe('duplicate face element', () => {
         offsetYmm: -2,
         scaleX: 1.4,
         scaleY: 0.8,
-        content: { kind: 'text', label: '+10', font: 'sans', remoteFont: { id: 'oswald', family: 'Oswald', style: 'italic', weight: 700 } },
+        content: { kind: 'text', label: '+10', font: 'sans', fontSizeMm: 6, remoteFont: { id: 'oswald', family: 'Oswald', style: 'italic', weight: 700 } },
       },
     ])
     const next = duplicateFaceElement(design, 'element-1', 'same-face')
@@ -99,7 +99,7 @@ describe('duplicate face element', () => {
     expect(next.principal.elements).toHaveLength(2)
     expect(copy?.id).not.toBe('element-1')
     expect(next.principal.activeElementId).toBe(copy?.id)
-    expect(copy).toMatchObject({ offsetXmm: 3, offsetYmm: -2, scaleX: 1.4, scaleY: 0.8 })
+    expect(copy).toMatchObject({ offsetXmm: 3, offsetYmm: -2, scaleX: 1, scaleY: 1 })
     expect(copy?.content).toEqual(design.principal.elements[0]?.content)
     expect(copy?.content).not.toBe(design.principal.elements[0]?.content)
     if (copy?.content.kind === 'text') copy.content.label = '+20'

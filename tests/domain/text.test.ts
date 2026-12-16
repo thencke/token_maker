@@ -27,19 +27,19 @@ describe('text characters', () => {
       ...initialTokenDesign,
       principal: withSoleElement(
         { ...initialTokenDesign.principal, featureStyle: 'raised' },
-        { content: { kind: 'text', label: 'Ação', font: 'sans' } },
+        { content: { kind: 'text', label: 'Ação', font: 'sans', fontSizeMm: 6 } },
       ),
     })
     expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
   })
 
   it('keeps spaces on one line and only breaks on explicit newlines', async () => {
-    const spaced = bounds(await sansContours('AA AA AA AA', 12, 12))
-    const single = bounds(await sansContours('AAAAAAAA', 12, 12))
+    const spaced = bounds(await sansContours('AA AA AA AA', 12))
+    const single = bounds(await sansContours('AAAAAAAA', 12))
     expect(spaced.height).toBeCloseTo(single.height, 1)
-    const broken = bounds(await sansContours('AA\nAA\nAA\nAA', 12, 12))
+    const broken = bounds(await sansContours('AA\nAA\nAA\nAA', 12))
     expect(broken.height).toBeGreaterThan(spaced.height)
-    const longWord = bounds(await sansContours('Supercalifragilistic', 8, 8))
+    const longWord = bounds(await sansContours('Supercalifragilistic', 8))
     expect(longWord.width).toBeGreaterThan(8)
   })
 })

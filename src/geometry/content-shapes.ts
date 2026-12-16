@@ -14,9 +14,9 @@ export async function contentContours(content: Content, boxWidth: number, boxHei
       if (!content.label.trim()) return []
       if (content.remoteFont) {
         const [primary, fallback] = await Promise.all([loadGoogleFont(content.remoteFont), loadSansFont()])
-        return mixedContours(primary, fallback, content.label, boxWidth, boxHeight)
+        return mixedContours(primary, fallback, content.label, content.fontSizeMm)
       }
-      return textContours(content.label, content.font, boxWidth, boxHeight)
+      return textContours(content.label, content.font, content.fontSizeMm)
     }
     case 'icon':
       if (content.emoji.trim()) return fitContours(await emojiRectangles(content.emoji), boxWidth, boxHeight)
@@ -33,12 +33,12 @@ export async function contentContours(content: Content, boxWidth: number, boxHei
   }
 }
 
-async function textContours(label: string, font: TextFont, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
+async function textContours(label: string, font: TextFont, fontSizeMm: number): Promise<Vec2[][]> {
   switch (font) {
     case 'dots':
-      return dotContours(label, boxWidth, boxHeight)
+      return dotContours(label, fontSizeMm)
     case 'sans':
-      return sansContours(label, boxWidth, boxHeight)
+      return sansContours(label, fontSizeMm)
     case 'lobster':
     case 'luckiest-guy':
     case 'margarine':
@@ -51,7 +51,7 @@ async function textContours(label: string, font: TextFont, boxWidth: number, box
     case 'stencil':
     case 'block':
     case 'futuristic':
-      return displayContours(label, font, boxWidth, boxHeight)
+      return displayContours(label, font, fontSizeMm)
     default: {
       const unreachable: never = font
       return unreachable
@@ -59,12 +59,12 @@ async function textContours(label: string, font: TextFont, boxWidth: number, box
   }
 }
 
-async function dotContours(label: string, boxWidth: number, boxHeight: number): Promise<Vec2[][]> {
-  return rasterCircles(await sansContours(label, boxWidth, boxHeight), Math.min(boxWidth, boxHeight) / 14)
+async function dotContours(label: string, fontSizeMm: number): Promise<Vec2[][]> {
+  return rasterCircles(await sansContours(label, fontSizeMm), fontSizeMm / 14)
 }
 
 export async function dotSampleCircles(): Promise<Array<[number, number, number]>> {
-  const contours = await dotContours('Aa1', 48, 16)
+  const contours = await dotContours('Aa1', 16)
   return contours.map((ring) => {
     const xs = ring.map((point) => point[0])
     const ys = ring.map((point) => point[1])

@@ -59,10 +59,20 @@ export interface RemoteFont {
   weight: number
 }
 
+export const minTextFontSizeMm = 2
+export const maxTextFontSizeMm = 20
+export const defaultTextFontSizeMm = 6
+
+export function clampTextFontSizeMm(value: number): number {
+  if (!Number.isFinite(value)) return defaultTextFontSizeMm
+  return Math.min(maxTextFontSizeMm, Math.max(minTextFontSizeMm, value))
+}
+
 export interface TextContent {
   kind: 'text'
   label: string
   font: TextFont
+  fontSizeMm: number
   remoteFont?: RemoteFont
 }
 
@@ -173,7 +183,7 @@ const initialRing: Ring = { enabled: true, widthMm: 1.9, insetMm: 0 }
 
 const initialElement: FaceElement = {
   id: initialElementId,
-  content: { kind: 'text', label: '+10', font: 'sans' },
+  content: { kind: 'text', label: '+10', font: 'sans', fontSizeMm: defaultTextFontSizeMm },
   contentPaddingMm: 4,
   offsetXmm: 0,
   offsetYmm: 0,
@@ -238,7 +248,7 @@ export function paddingBounds(widthMm: number, heightMm: number, ring: Ring): { 
 export function createFaceElement(overrides: Partial<FaceElement> = {}): FaceElement {
   return {
     id: overrides.id ?? crypto.randomUUID(),
-    content: overrides.content ?? { kind: 'text', label: '', font: 'sans' },
+    content: overrides.content ?? { kind: 'text', label: '', font: 'sans', fontSizeMm: defaultTextFontSizeMm },
     contentPaddingMm: overrides.contentPaddingMm ?? 4,
     offsetXmm: overrides.offsetXmm ?? 0,
     offsetYmm: overrides.offsetYmm ?? 0,
@@ -314,14 +324,16 @@ function editingSide(design: TokenDesign): FaceSide {
 }
 
 function cloneFaceElement(source: FaceElement, contentPaddingMm = source.contentPaddingMm): FaceElement {
+  const content = structuredClone(source.content)
+  const isText = content.kind === 'text'
   return {
     id: crypto.randomUUID(),
-    content: structuredClone(source.content),
+    content,
     contentPaddingMm,
     offsetXmm: source.offsetXmm,
     offsetYmm: source.offsetYmm,
-    scaleX: source.scaleX,
-    scaleY: source.scaleY,
+    scaleX: isText ? 1 : source.scaleX,
+    scaleY: isText ? 1 : source.scaleY,
   }
 }
 

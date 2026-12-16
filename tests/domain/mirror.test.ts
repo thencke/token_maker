@@ -18,7 +18,7 @@ describe('mirror mode', () => {
     expect(released.opposite).toEqual(released.principal)
     const edited = {
       ...released,
-      opposite: withSoleElement(released.opposite, { content: { kind: 'text', label: 'B', font: 'sans' } }),
+      opposite: withSoleElement(released.opposite, { content: { kind: 'text', label: 'B', font: 'sans', fontSizeMm: 6 } }),
     }
     expect(edited.principal).toEqual(released.principal)
     expect(edited.opposite.elements[0]?.content).not.toEqual(edited.principal.elements[0]?.content)

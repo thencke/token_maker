@@ -33,7 +33,7 @@ describe('two face style', () => {
   })
 
   it('builds both engraved faces on the minimum thickness', async () => {
-    const text = { kind: 'text' as const, label: '+1', font: 'sans' as const }
+    const text = { kind: 'text' as const, label: '+1', font: 'sans' as const, fontSizeMm: 6 }
     const solids = await buildToken({
       ...initialTokenDesign,
       thicknessMm: 1.6,

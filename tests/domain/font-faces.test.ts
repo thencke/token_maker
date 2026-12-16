@@ -11,7 +11,7 @@ const remote: RemoteFont = { id: 'oswald', family: 'Oswald', style: 'normal', we
 
 function textElement(label: string, font: TextFont, remoteFont?: RemoteFont) {
   return createFaceElement({
-    content: remoteFont ? { kind: 'text', label, font, remoteFont } : { kind: 'text', label, font },
+    content: remoteFont ? { kind: 'text', label, font, fontSizeMm: 6, remoteFont } : { kind: 'text', label, font, fontSizeMm: 6 },
   })
 }
 
@@ -22,14 +22,14 @@ describe('font faces', () => {
     const principal = { ...initialTokenDesign.principal, elements: [gothic, mono], activeElementId: gothic.id }
     const design = { ...initialTokenDesign, mirror: false, principal }
     expect(design.principal.elements.map((element) => element.content)).toEqual([
-      { kind: 'text', label: 'A', font: 'gothic' },
-      { kind: 'text', label: 'B', font: 'monospace' },
+      { kind: 'text', label: 'A', font: 'gothic', fontSizeMm: 6 },
+      { kind: 'text', label: 'B', font: 'monospace', fontSizeMm: 6 },
     ])
 
     const oppositeElement = textElement('C', 'sans', remote)
     const opposite = { ...design.opposite, elements: [oppositeElement], activeElementId: oppositeElement.id }
     const split = { ...design, opposite }
-    expect(split.principal.elements[0]?.content).toEqual({ kind: 'text', label: 'A', font: 'gothic' })
+    expect(split.principal.elements[0]?.content).toEqual({ kind: 'text', label: 'A', font: 'gothic', fontSizeMm: 6 })
     expect(split.opposite.elements[0]?.content).toMatchObject({ remoteFont: remote })
 
     const mirroredSource = textElement('A', 'gothic', remote)

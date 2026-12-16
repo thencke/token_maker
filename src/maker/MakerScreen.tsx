@@ -10,6 +10,7 @@ import {
 import {
   activeElement,
   createDefaultTokenDesign,
+  defaultTextFontSizeMm,
   duplicateFaceElement,
   faceSides,
   removeElement,
@@ -427,10 +428,6 @@ export function MakerScreen() {
                         content={selectedElement.content}
                         faceLabel={faceLabels[editingSide]}
                         elementNumber={editingFace.elements.findIndex((element) => element.id === selectedElement.id) + 1}
-                        boxWidth={Math.max(0.6, design.widthMm - selectedElement.contentPaddingMm * 2)}
-                        boxHeight={Math.max(0.6, design.heightMm - selectedElement.contentPaddingMm * 2)}
-                        scaleX={selectedElement.scaleX}
-                        scaleY={selectedElement.scaleY}
                         onChange={(content: TextContent) => editActiveElement({ content })}
                       />
                     ) : null}
@@ -659,7 +656,7 @@ function ContentTypeGlyph({ kind }: { kind: Content['kind'] }) {
 function contentFor(kind: Content['kind']): Content {
   switch (kind) {
     case 'text':
-      return { kind: 'text', label: '+10', font: 'sans' }
+      return { kind: 'text', label: '+10', font: 'sans', fontSizeMm: defaultTextFontSizeMm }
     case 'icon':
       return { kind: 'icon', icon: 'star', emoji: '' }
     case 'qr':

@@ -8,7 +8,7 @@ function piece(opposite: Content): TokenDesign {
     ...initialTokenDesign,
     principal: withSoleElement(
       { ...initialTokenDesign.principal, featureStyle: 'raised' },
-      { content: { kind: 'text', label: '+5', font: 'sans' } },
+      { content: { kind: 'text', label: '+5', font: 'sans', fontSizeMm: 6 } },
     ),
     opposite: withSoleElement(
       { ...initialTokenDesign.opposite, featureStyle: 'raised', detailHeightMm: 0.8 },
@@ -24,7 +24,7 @@ describe('two face content', () => {
 
   it('puts +5 and a star on opposite faces and keeps the bed at Z 0', async () => {
     const withStar = await buildToken(piece({ kind: 'icon', icon: 'star', emoji: '' }))
-    const plain = await buildToken(piece({ kind: 'text', label: '', font: 'sans' }))
+    const plain = await buildToken(piece({ kind: 'text', label: '', font: 'sans', fontSizeMm: 6 }))
     expect(geometryBounds(withStar.detail).maxZ - geometryBounds(withStar.detail).minZ).toBeGreaterThan(
       geometryBounds(plain.detail).maxZ - geometryBounds(plain.detail).minZ,
     )

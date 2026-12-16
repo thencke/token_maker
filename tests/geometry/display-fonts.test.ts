@@ -27,7 +27,7 @@ describe('display fonts', () => {
         ...initialTokenDesign,
         principal: withSoleElement(
           { ...initialTokenDesign.principal, featureStyle: 'raised' },
-          { content: { kind: 'text', label: 'A1', font } },
+          { content: { kind: 'text', label: 'A1', font, fontSizeMm: 6 } },
         ),
       })
       expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)

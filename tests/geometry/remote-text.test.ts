@@ -39,18 +39,18 @@ describe('remote text', () => {
       throw new Error(url)
     })
     const remoteContours = await contentContours(
-      { kind: 'text', label: 'Ação +10', font: 'sans', remoteFont: remote },
+      { kind: 'text', label: 'Ação +10', font: 'sans', fontSizeMm: 6, remoteFont: remote },
       30,
       30,
     )
-    const sans = await sansContours('Ação +10', 30, 30)
+    const sans = await sansContours('Ação +10', 6)
     expect(aspect(remoteContours).toFixed(2)).not.toBe(aspect(sans).toFixed(2))
 
     const buffer = archivo.buffer.slice(archivo.byteOffset, archivo.byteOffset + archivo.byteLength)
     const primary = opentype.parse(buffer)
     const original = primary.charToGlyph.bind(primary)
     primary.charToGlyph = (character: string) => original(character === 'ã' ? '\u0000' : character)
-    const fallback = mixedContours(primary, await loadSansFont(), 'ã', 20, 20)
+    const fallback = mixedContours(primary, await loadSansFont(), 'ã', 6)
     expect(fallback.length).toBeGreaterThan(0)
   })
 
@@ -73,7 +73,7 @@ describe('remote text', () => {
     const solids = await buildToken({
       ...initialTokenDesign,
       principal: withSoleElement(initialTokenDesign.principal, {
-        content: { kind: 'text', label: 'A', font: 'sans', remoteFont: remote },
+        content: { kind: 'text', label: 'A', font: 'sans', fontSizeMm: 6, remoteFont: remote },
       }),
     })
     expect(solids.union.getAttribute('position')?.count).toBeGreaterThan(0)

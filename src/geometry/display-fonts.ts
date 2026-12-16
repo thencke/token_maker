@@ -1,4 +1,5 @@
 import opentype from 'opentype.js'
+import { defaultTextFontSizeMm } from '../domain/token-design'
 import notoSansUrl from '../assets/fonts/NotoSans-Regular.ttf?url'
 import lobsterUrl from '../assets/fonts/Lobster-Regular.ttf?url'
 import luckiestGuyUrl from '../assets/fonts/LuckiestGuy-Regular.ttf?url'
@@ -40,53 +41,62 @@ export function loadSansFont(): Promise<opentype.Font> {
   return sansFont
 }
 
-export function sansContours(label: string, boxWidth?: number, boxHeight?: number): Promise<Vec2[][]> {
-  return loadSansFont().then((font) =>
-    boxWidth === undefined || boxHeight === undefined ? lineContours(font, label) : wrappedContours(font, label, boxWidth, boxHeight),
-  )
+export function sansContours(label: string, fontSizeMm = defaultTextFontSizeMm): Promise<Vec2[][]> {
+  return loadSansFont().then((font) => fixedSizeContours(font, label, fontSizeMm))
 }
 
 export function mixedContours(
   primary: opentype.Font,
   fallback: opentype.Font,
   label: string,
-  boxWidth: number,
-  boxHeight: number,
+  fontSizeMm: number,
 ): Vec2[][] {
-  const fontSize = Math.min(boxWidth, boxHeight) * 0.45
-  const em = primary.unitsPerEm > 0 ? ((primary.ascender - primary.descender) / primary.unitsPerEm) * fontSize : fontSize
-  const lineHeight = (em > 0 ? em : fontSize) * 1.12
+  const size = opentypeSizeForCapHeight(primary, fontSizeMm)
+  const lineHeight = emHeight(primary, size) * 1.12
   const lines = splitExplicitLines(label)
   const contours = lines.flatMap((line, index) => {
     if (!line) return []
-    const width = mixedAdvance(primary, fallback, line, fontSize)
-    return drawMixedLine(primary, fallback, line, -width / 2, index * lineHeight, fontSize)
+    const width = mixedAdvance(primary, fallback, line, size)
+    return drawMixedLine(primary, fallback, line, -width / 2, index * lineHeight, size)
   })
-  return growToFit(contours, boxWidth, boxHeight)
+  return centerContours(contours)
 }
 
-export async function displayContours(label: string, font: DisplayFont, boxWidth?: number, boxHeight?: number): Promise<Vec2[][]> {
+export async function displayContours(
+  label: string,
+  font: DisplayFont,
+  fontSizeMm = defaultTextFontSizeMm,
+): Promise<Vec2[][]> {
   const parsed = await loadDisplayFont(font)
-  return boxWidth === undefined || boxHeight === undefined
-    ? lineContours(parsed, label)
-    : wrappedContours(parsed, label, boxWidth, boxHeight)
+  return fixedSizeContours(parsed, label, fontSizeMm)
 }
 
-function lineContours(font: opentype.Font, label: string): Vec2[][] {
-  return contoursFromPath(font.getPath(label, 0, 0, 72))
-}
-
-function wrappedContours(font: opentype.Font, label: string, boxWidth: number, boxHeight: number): Vec2[][] {
-  const fontSize = Math.min(boxWidth, boxHeight) * 0.45
-  const em = font.unitsPerEm > 0 ? ((font.ascender - font.descender) / font.unitsPerEm) * fontSize : fontSize
-  const lineHeight = (em > 0 ? em : fontSize) * 1.12
+function fixedSizeContours(font: opentype.Font, label: string, fontSizeMm: number): Vec2[][] {
+  const size = opentypeSizeForCapHeight(font, fontSizeMm)
+  const lineHeight = emHeight(font, size) * 1.12
   const lines = splitExplicitLines(label)
   const contours = lines.flatMap((line, index) => {
     if (!line) return []
-    const width = font.getAdvanceWidth(line, fontSize)
-    return contoursFromPath(font.getPath(line, -width / 2, index * lineHeight, fontSize))
+    const width = font.getAdvanceWidth(line, size)
+    return contoursFromPath(font.getPath(line, -width / 2, index * lineHeight, size))
   })
-  return growToFit(contours, boxWidth, boxHeight)
+  return centerContours(contours)
+}
+
+function opentypeSizeForCapHeight(font: opentype.Font, fontSizeMm: number): number {
+  const unitsPerEm = font.unitsPerEm > 0 ? font.unitsPerEm : 1000
+  const os2 = font.tables.os2 as { sCapHeight?: number } | undefined
+  const capUnits =
+    os2?.sCapHeight && os2.sCapHeight > 0
+      ? os2.sCapHeight
+      : Math.max(font.ascender * 0.7, unitsPerEm * 0.7)
+  return fontSizeMm * (unitsPerEm / capUnits)
+}
+
+function emHeight(font: opentype.Font, fontSize: number): number {
+  const unitsPerEm = font.unitsPerEm > 0 ? font.unitsPerEm : 1000
+  const em = ((font.ascender - font.descender) / unitsPerEm) * fontSize
+  return em > 0 ? em : fontSize
 }
 
 function glyphDraws(font: opentype.Font, character: string): boolean {
@@ -128,22 +138,14 @@ function splitExplicitLines(label: string): string[] {
   return label.split('\n')
 }
 
-function growToFit(contours: Vec2[][], boxWidth: number, boxHeight: number): Vec2[][] {
+function centerContours(contours: Vec2[][]): Vec2[][] {
   const points = contours.flat()
   if (points.length === 0) return []
   const xs = points.map((point) => point[0])
   const ys = points.map((point) => point[1])
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const minY = Math.min(...ys)
-  const maxY = Math.max(...ys)
-  const width = Math.max(maxX - minX, 0.001)
-  const height = Math.max(maxY - minY, 0.001)
-  const grow = Math.min(boxWidth / width, boxHeight / height)
-  const scale = grow > 1 ? grow : 1
-  const centerX = (minX + maxX) / 2
-  const centerY = (minY + maxY) / 2
-  return contours.map((contour) => contour.map(([x, y]) => [(x - centerX) * scale, (y - centerY) * scale]))
+  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2
+  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2
+  return contours.map((contour) => contour.map(([x, y]) => [round(x - centerX), round(y - centerY)]))
 }
 
 function loadDisplayFont(font: DisplayFont): Promise<opentype.Font> {

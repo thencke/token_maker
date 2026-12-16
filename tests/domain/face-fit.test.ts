@@ -23,7 +23,7 @@ describe('face fit', () => {
   })
 
   it('splits the 0.4 mm web when both faces cut inward', () => {
-    const text = { kind: 'text' as const, label: '+1', font: 'sans' as const }
+    const text = { kind: 'text' as const, label: '+1', font: 'sans' as const, fontSizeMm: 6 }
     const design = withFaces(
       { featureStyle: 'engraved', detailHeightMm: 1.2, content: text },
       { featureStyle: 'engraved', detailHeightMm: 1.2, content: text },
@@ -43,7 +43,7 @@ describe('face fit', () => {
     expect(inwardPocketMm(oneRelief, 'opposite')).toBe(0)
     const both = withFaces(
       { featureStyle: 'raised', detailHeightMm: 0.8 },
-      { content: { kind: 'text', label: '+5', font: 'sans' }, featureStyle: 'raised', detailHeightMm: 0.8 },
+      { content: { kind: 'text', label: '+5', font: 'sans', fontSizeMm: 6 }, featureStyle: 'raised', detailHeightMm: 0.8 },
     )
     expect(announcedHeight(both)).toBe(4.6)
   })

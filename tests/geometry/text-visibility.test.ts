@@ -9,7 +9,7 @@ function circle(label: string): TokenDesign {
     shape: 'circle',
     widthMm: 32,
     heightMm: 32,
-    principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label, font: 'sans' } }),
+    principal: withSoleElement(initialTokenDesign.principal, { content: { kind: 'text', label, font: 'sans', fontSizeMm: 6 } }),
   }
 }
 

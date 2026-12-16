@@ -114,17 +114,17 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
     replaceFace({
       ...face,
       activeElementId: id,
-      elements: face.elements.map((element) =>
-        element.id === id
-          ? {
-              ...element,
-              offsetXmm: offset[0],
-              offsetYmm: offset[1],
-              scaleX: scale?.[0] ?? element.scaleX,
-              scaleY: scale?.[1] ?? element.scaleY,
-            }
-          : element,
-      ),
+      elements: face.elements.map((element) => {
+        if (element.id !== id) return element
+        const isText = element.content.kind === 'text'
+        return {
+          ...element,
+          offsetXmm: offset[0],
+          offsetYmm: offset[1],
+          scaleX: isText ? 1 : (scale?.[0] ?? element.scaleX),
+          scaleY: isText ? 1 : (scale?.[1] ?? element.scaleY),
+        }
+      }),
     })
   }
 
@@ -148,7 +148,7 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
             Reposicionar
           </h2>
           <p className="text-sm text-muted-foreground">
-            Arraste o elemento para mover e as alças para mudar o tamanho. Perto do centro, ele encaixa e, enquanto o botão está pressionado, uma linha vermelha marca o eixo. Segure Shift numa alça de canto para manter a proporção. A peça muda ao confirmar.
+            Arraste o elemento para mover. Ícone, código e desenho têm alças para mudar o tamanho; texto só se move (o tamanho da letra fica no painel). Perto do centro, ele encaixa e, enquanto o botão está pressionado, uma linha vermelha marca o eixo. Segure Shift numa alça de canto para manter a proporção. A peça muda ao confirmar.
           </p>
         </div>
         {draft.mirror ? (
@@ -262,7 +262,7 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
                       strokeWidth={0.25}
                     />
                   ) : null}
-                  {selectedElement
+                  {selectedElement && element.content.kind !== 'text'
                     ? handles.map((handle) => (
                         <rect
                           key={handle.name}

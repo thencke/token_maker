@@ -18,11 +18,7 @@ function aspect(contours: Vec2[][]): number {
 }
 
 async function letterAtCap(font: DisplayFont, letter: string, capMm: number): Promise<Vec2[][]> {
-  const reference = await displayContours('H', font)
-  const ys = reference.flat().map((point) => point[1])
-  const factor = capMm / (Math.max(...ys) - Math.min(...ys))
-  const contours = await displayContours(letter, font)
-  return contours.map((ring) => ring.map(([x, y]) => [x * factor, y * factor]))
+  return displayContours(letter, font, capMm)
 }
 
 describe('print fonts', () => {
@@ -45,7 +41,7 @@ describe('print fonts', () => {
       ...initialTokenDesign,
       principal: withSoleElement(
         { ...initialTokenDesign.principal, featureStyle: 'raised' },
-        { content: { kind: 'text', label: '+10', font: 'heavy-sans' } },
+        { content: { kind: 'text', label: '+10', font: 'heavy-sans', fontSizeMm: 6 } },
       ),
     })
     expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)

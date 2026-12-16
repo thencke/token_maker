@@ -11,7 +11,7 @@ function design(ring: boolean, label: string): TokenDesign {
         ...initialTokenDesign.principal,
         ring: { ...initialTokenDesign.principal.ring, enabled: ring },
       },
-      { content: { kind: 'text', label, font: 'sans' } },
+      { content: { kind: 'text', label, font: 'sans', fontSizeMm: 6 } },
     ),
   }
 }

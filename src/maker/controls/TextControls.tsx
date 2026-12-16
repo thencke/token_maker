@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { textFonts, type RemoteFont, type TextContent, type TextFont } from '../../domain/token-design'
+import {
+  clampTextFontSizeMm,
+  maxTextFontSizeMm,
+  minTextFontSizeMm,
+  textFonts,
+  type RemoteFont,
+  type TextContent,
+  type TextFont,
+} from '../../domain/token-design'
 import { contentContours, dotSampleCircles } from '../../geometry/content-shapes'
 import {
   defaultGoogleStyle,
@@ -10,7 +18,6 @@ import {
   searchFamilies,
   type GoogleFamily,
 } from '../../geometry/google-fonts'
-import { scaleContours } from '../../geometry/placement'
 import { measurePrint, printWarning } from '../../geometry/print-metrics'
 
 const textFontLabels: Record<TextFont, string> = {
@@ -50,23 +57,10 @@ interface TextControlsProps {
   content: TextContent
   faceLabel: string
   elementNumber: number
-  boxWidth: number
-  boxHeight: number
-  scaleX: number
-  scaleY: number
   onChange: (content: TextContent) => void
 }
 
-export function TextControls({
-  content,
-  faceLabel,
-  elementNumber,
-  boxWidth,
-  boxHeight,
-  scaleX,
-  scaleY,
-  onChange,
-}: TextControlsProps) {
+export function TextControls({ content, faceLabel, elementNumber, onChange }: TextControlsProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<GoogleFamily[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -80,10 +74,10 @@ export function TextControls({
       return
     }
     let cancel = false
-    void contentContours(content, boxWidth, boxHeight)
+    void contentContours(content, 1, 1)
       .then((contours) => {
         if (cancel) return
-        const metrics = measurePrint(scaleContours(contours, scaleX, scaleY))
+        const metrics = measurePrint(contours)
         setWarning(printWarning(faceLabel, elementNumber, metrics))
       })
       .catch(() => {
@@ -92,7 +86,7 @@ export function TextControls({
     return () => {
       cancel = true
     }
-  }, [content, boxWidth, boxHeight, scaleX, scaleY, faceLabel, elementNumber])
+  }, [content, faceLabel, elementNumber])
 
   useEffect(() => {
     for (const family of results) ensureFamilyStylesheet(family.family)
@@ -176,6 +170,19 @@ export function TextControls({
             ))}
           </SelectContent>
         </Select>
+        <Label htmlFor="token-font-size">Tamanho da fonte (mm)</Label>
+        <input
+          id="token-font-size"
+          type="number"
+          min={minTextFontSizeMm}
+          max={maxTextFontSizeMm}
+          step={0.1}
+          value={content.fontSizeMm}
+          onChange={(event) =>
+            onChange({ ...content, fontSizeMm: clampTextFontSizeMm(Number(event.target.value)) })
+          }
+          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
       </div>
       <div className="grid gap-2 sm:col-span-2">
         <Label htmlFor="google-font-query">Google Fonts</Label>

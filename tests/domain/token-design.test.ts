@@ -9,7 +9,7 @@ describe('initial token design', () => {
     expect(initialTokenDesign.thicknessMm).toBe(3)
     expect(initialTokenDesign.mirror).toBe(false)
     expect(initialTokenDesign.activeFace).toBe('principal')
-    expect(initialTokenDesign.principal.elements[0]?.content).toEqual({ kind: 'text', label: '+10', font: 'sans' })
+    expect(initialTokenDesign.principal.elements[0]?.content).toEqual({ kind: 'text', label: '+10', font: 'sans', fontSizeMm: 6 })
     expect(initialTokenDesign.principal.elements[0]?.contentPaddingMm).toBe(4)
     expect(initialTokenDesign.principal.elements[0]?.offsetXmm).toBe(0)
     expect(initialTokenDesign.principal.elements[0]?.offsetYmm).toBe(0)
