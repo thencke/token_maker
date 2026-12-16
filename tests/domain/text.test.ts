@@ -33,10 +33,12 @@ describe('text characters', () => {
     expect(geometryBounds(solids.detail).maxZ).toBeGreaterThan(initialTokenDesign.thicknessMm)
   })
 
-  it('wraps at spaces and lets a long word pass the edge', async () => {
-    const wrapped = bounds(await sansContours('AA AA AA AA', 12, 12))
+  it('keeps spaces on one line and only breaks on explicit newlines', async () => {
+    const spaced = bounds(await sansContours('AA AA AA AA', 12, 12))
     const single = bounds(await sansContours('AAAAAAAA', 12, 12))
-    expect(wrapped.height).toBeGreaterThan(single.height)
+    expect(spaced.height).toBeCloseTo(single.height, 1)
+    const broken = bounds(await sansContours('AA\nAA\nAA\nAA', 12, 12))
+    expect(broken.height).toBeGreaterThan(spaced.height)
     const longWord = bounds(await sansContours('Supercalifragilistic', 8, 8))
     expect(longWord.width).toBeGreaterThan(8)
   })

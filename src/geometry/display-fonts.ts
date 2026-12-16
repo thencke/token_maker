@@ -56,7 +56,7 @@ export function mixedContours(
   const fontSize = Math.min(boxWidth, boxHeight) * 0.45
   const em = primary.unitsPerEm > 0 ? ((primary.ascender - primary.descender) / primary.unitsPerEm) * fontSize : fontSize
   const lineHeight = (em > 0 ? em : fontSize) * 1.12
-  const lines = wrapMixedLines(primary, fallback, label, fontSize, boxWidth)
+  const lines = splitExplicitLines(label)
   const contours = lines.flatMap((line, index) => {
     if (!line) return []
     const width = mixedAdvance(primary, fallback, line, fontSize)
@@ -80,7 +80,7 @@ function wrappedContours(font: opentype.Font, label: string, boxWidth: number, b
   const fontSize = Math.min(boxWidth, boxHeight) * 0.45
   const em = font.unitsPerEm > 0 ? ((font.ascender - font.descender) / font.unitsPerEm) * fontSize : fontSize
   const lineHeight = (em > 0 ? em : fontSize) * 1.12
-  const lines = wrapLines(font, label, fontSize, boxWidth)
+  const lines = splitExplicitLines(label)
   const contours = lines.flatMap((line, index) => {
     if (!line) return []
     const width = font.getAdvanceWidth(line, fontSize)
@@ -123,56 +123,9 @@ function drawMixedLine(
   return contours
 }
 
-function wrapMixedLines(
-  primary: opentype.Font,
-  fallback: opentype.Font,
-  label: string,
-  fontSize: number,
-  maxWidth: number,
-): string[] {
-  const lines: string[] = []
-  for (const paragraph of label.split('\n')) {
-    const words = paragraph.split(/\s+/).filter((word) => word.length > 0)
-    if (words.length === 0) {
-      lines.push('')
-      continue
-    }
-    let current = ''
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word
-      if (current && mixedAdvance(primary, fallback, candidate, fontSize) > maxWidth) {
-        lines.push(current)
-        current = word
-        continue
-      }
-      current = candidate
-    }
-    lines.push(current)
-  }
-  return lines
-}
-
-function wrapLines(font: opentype.Font, label: string, fontSize: number, maxWidth: number): string[] {
-  const lines: string[] = []
-  for (const paragraph of label.split('\n')) {
-    const words = paragraph.split(/\s+/).filter((word) => word.length > 0)
-    if (words.length === 0) {
-      lines.push('')
-      continue
-    }
-    let current = ''
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word
-      if (current && font.getAdvanceWidth(candidate, fontSize) > maxWidth) {
-        lines.push(current)
-        current = word
-        continue
-      }
-      current = candidate
-    }
-    lines.push(current)
-  }
-  return lines
+/** Only explicit newlines create lines; spaces stay on the same line. */
+function splitExplicitLines(label: string): string[] {
+  return label.split('\n')
 }
 
 function growToFit(contours: Vec2[][], boxWidth: number, boxHeight: number): Vec2[][] {
