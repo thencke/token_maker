@@ -4,9 +4,12 @@ import {
   clampTextFontSizeMm,
   createDefaultTokenDesign,
   defaultTextFontSizeMm,
+  initialTokenDesign,
   maxTextFontSizeMm,
   minTextFontSizeMm,
+  withSoleElement,
 } from '../../src/domain/token-design'
+import { fitDesign } from '../../src/geometry/placement'
 
 describe('text font size domain', () => {
   it('clamps fontSizeMm to [2, 20] and defaults non-finite values', () => {
@@ -35,5 +38,38 @@ describe('text font size domain', () => {
     expect(element.scaleX).toBe(1)
     expect(element.scaleY).toBe(1)
     expect(element.offsetXmm).toBe(2.5)
+  })
+
+  it('keeps a long text at scale 1 and still shrinks an oversized icon', async () => {
+    const text = {
+      ...initialTokenDesign,
+      principal: withSoleElement(initialTokenDesign.principal, {
+        content: {
+          kind: 'text',
+          label: 'Supercalifragilisticexpialidocious',
+          font: 'sans',
+          fontSizeMm: 6,
+        },
+        offsetXmm: 3,
+        offsetYmm: -1,
+        scaleX: 1,
+        scaleY: 1,
+      }),
+    }
+    const fittedText = await fitDesign(text)
+    expect(fittedText.principal.elements[0]).toMatchObject({ scaleX: 1, scaleY: 1, offsetXmm: 3, offsetYmm: -1 })
+
+    const icon = {
+      ...initialTokenDesign,
+      principal: withSoleElement(initialTokenDesign.principal, {
+        content: { kind: 'icon', icon: 'star', emoji: '' },
+        scaleX: 8,
+        scaleY: 8,
+      }),
+    }
+    const fittedIcon = await fitDesign(icon)
+    const iconElement = fittedIcon.principal.elements[0]
+    expect(iconElement?.scaleX).toBeLessThan(8)
+    expect(iconElement?.scaleY).toBeLessThan(8)
   })
 })

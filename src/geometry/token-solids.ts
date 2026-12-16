@@ -39,7 +39,13 @@ export async function buildToken(design: TokenDesign): Promise<TokenSolids> {
       const usableWidth = Math.max(0.6, design.widthMm - element.contentPaddingMm * 2)
       const usableHeight = Math.max(0.6, design.heightMm - element.contentPaddingMm * 2)
       const contours = await contentContours(element.content, usableWidth, usableHeight)
-      const fitted = fitScaledPlacement(contours, [element.scaleX, element.scaleY], [element.offsetXmm, element.offsetYmm], profile)
+      const fitted =
+        element.content.kind === 'text'
+          ? {
+              offset: [element.offsetXmm, element.offsetYmm] satisfies Vec2,
+              scale: [element.scaleX, element.scaleY] satisfies Vec2,
+            }
+          : fitScaledPlacement(contours, [element.scaleX, element.scaleY], [element.offsetXmm, element.offsetYmm], profile)
       const shifted = translateContours(scaleContours(contours, fitted.scale[0], fitted.scale[1]), fitted.offset)
       const placed = side === 'opposite' ? mirrorPointsX(shifted) : shifted
       if (placed.length === 0) continue

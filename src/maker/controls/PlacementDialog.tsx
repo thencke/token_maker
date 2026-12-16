@@ -70,7 +70,8 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
         const usableWidth = Math.max(0.6, design.widthMm - element.contentPaddingMm * 2)
         const usableHeight = Math.max(0.6, design.heightMm - element.contentPaddingMm * 2)
         const contours = await contentContours(element.content, usableWidth, usableHeight)
-        next.push({ id: element.id, contours, locked: placementLocked(contours, profile) })
+        const overflows = placementLocked(contours, profile)
+        next.push({ id: element.id, contours, locked: element.content.kind === 'text' ? false : overflows })
       }
       if (!cancelled) setLoaded(next)
     })()
@@ -99,7 +100,7 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
   const selected = loaded.find((item) => item.id === face.activeElementId) ?? null
   const activeFaceElement = face.elements.find((element) => element.id === selected?.id) ?? null
   const activeLocked =
-    selected !== null && activeFaceElement !== null
+    selected !== null && activeFaceElement !== null && activeFaceElement.content.kind !== 'text'
       ? placementLocked(scaleContours(selected.contours, activeFaceElement.scaleX, activeFaceElement.scaleY), profile)
       : false
 
@@ -171,8 +172,8 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
         )}
         <svg
           data-testid="placement-view"
-          viewBox={`${-design.widthMm / 2} ${-design.heightMm / 2} ${design.widthMm} ${design.heightMm}`}
-          className="h-80 w-full touch-none rounded-md border bg-muted"
+          viewBox={placementViewBox(design, face, loaded)}
+          className="h-80 w-full touch-none overflow-visible rounded-md border bg-muted"
         >
           <g transform="scale(1,-1)">
             <path d={contoursToPath([profile])} className="fill-none stroke-foreground" strokeWidth={0.4} />
@@ -205,7 +206,8 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
               const item = loaded.find((entry) => entry.id === element.id)
               if (!item || item.contours.length === 0) return null
               const scaled = scaleContours(item.contours, element.scaleX, element.scaleY)
-              const locked = placementLocked(scaled, profile)
+              const isText = element.content.kind === 'text'
+              const locked = isText ? false : placementLocked(scaled, profile)
               const placed = translateContours(scaled, [element.offsetXmm, element.offsetYmm])
               const box = contourBounds(placed)
               const selectedElement = element.id === face.activeElementId
@@ -244,8 +246,10 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
                       if (!drag || drag.mode !== 'move' || drag.id !== element.id || locked) return
                       const point = pointFromEvent(event)
                       const requested: Vec2 = [drag.origin[0] + point[0] - drag.start[0], drag.origin[1] + point[1] - drag.start[1]]
-                      const clamped = clampOffset(scaled, requested, profileRef.current)
-                      moveElement(element.id, clampOffset(scaled, snapOffsetToAxes(clamped), profileRef.current))
+                      const next = isText
+                        ? snapOffsetToAxes(requested)
+                        : clampOffset(scaled, snapOffsetToAxes(clampOffset(scaled, requested, profileRef.current)), profileRef.current)
+                      moveElement(element.id, next)
                     }}
                     onPointerUp={() => {
                       if (dragRef.current?.id === element.id) dragRef.current = null
@@ -335,6 +339,29 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
       </div>
     </div>
   )
+}
+
+function placementViewBox(design: TokenDesign, face: FaceDesign, loaded: LoadedElement[]): string {
+  let minX = -design.widthMm / 2
+  let minY = -design.heightMm / 2
+  let maxX = design.widthMm / 2
+  let maxY = design.heightMm / 2
+  for (const element of face.elements) {
+    const item = loaded.find((entry) => entry.id === element.id)
+    if (!item) continue
+    const placed = translateContours(scaleContours(item.contours, element.scaleX, element.scaleY), [
+      element.offsetXmm,
+      element.offsetYmm,
+    ])
+    const box = contourBounds(placed)
+    if (!box) continue
+    minX = Math.min(minX, box.minX)
+    maxX = Math.max(maxX, box.maxX)
+    minY = Math.min(minY, -box.maxY)
+    maxY = Math.max(maxY, -box.minY)
+  }
+  const pad = 1
+  return `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`
 }
 
 function contoursToPath(contours: Vec2[][]): string {

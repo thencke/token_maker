@@ -135,7 +135,10 @@ async function fitFace(design: TokenDesign, face: FaceDesign): Promise<FaceDesig
     const usableWidth = Math.max(0.6, design.widthMm - contentPaddingMm * 2)
     const usableHeight = Math.max(0.6, design.heightMm - contentPaddingMm * 2)
     const contours = await contentContours(element.content, usableWidth, usableHeight)
-    const fitted = fitScaledPlacement(contours, [element.scaleX, element.scaleY], [element.offsetXmm, element.offsetYmm], profile)
+    const fitted =
+      element.content.kind === 'text'
+        ? { offset: [element.offsetXmm, element.offsetYmm] as Vec2, scale: [element.scaleX, element.scaleY] as Vec2 }
+        : fitScaledPlacement(contours, [element.scaleX, element.scaleY], [element.offsetXmm, element.offsetYmm], profile)
     if (
       Math.abs(fitted.offset[0] - element.offsetXmm) > 1e-4 ||
       Math.abs(fitted.offset[1] - element.offsetYmm) > 1e-4 ||
