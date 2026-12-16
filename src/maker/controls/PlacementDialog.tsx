@@ -136,13 +136,12 @@ export function PlacementDialog({ design, open, onCancel, onConfirm }: Placement
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onMouseDown={onCancel}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="placement-title"
         className="grid max-h-[90dvh] w-full max-w-lg gap-4 overflow-y-auto rounded-lg border bg-background p-5 text-foreground"
-        onMouseDown={(event) => event.stopPropagation()}
       >
         <div>
           <h2 id="placement-title" className="text-lg font-semibold">

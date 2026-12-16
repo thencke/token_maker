@@ -211,6 +211,10 @@ export const initialTokenDesign: TokenDesign = {
   opposite: initialOpposite,
 }
 
+export function createDefaultTokenDesign(): TokenDesign {
+  return structuredClone(initialTokenDesign)
+}
+
 export function resolvedFace(design: TokenDesign, side: FaceSide): FaceDesign {
   if (side === 'principal' || design.mirror) return design.principal
   return design.opposite
