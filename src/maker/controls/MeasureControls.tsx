@@ -30,13 +30,13 @@ export function MeasureControls({ widthMm, heightMm, thicknessMm, onWidth, onHei
         <Label htmlFor="token-thickness">Espessura</Label>
         <NumericField
           id="token-thickness"
-          min={1.6}
+          min={1}
           max={8}
           step={0.2}
           value={thicknessMm}
           onCommit={(next) => onThickness(commitThickness(thicknessMm, next))}
         />
-        <p className="text-xs text-muted-foreground">1,6 a 8 mm</p>
+        <p className="text-xs text-muted-foreground">1 a 8 mm</p>
       </div>
       </div>
     </fieldset>

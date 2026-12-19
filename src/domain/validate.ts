@@ -10,9 +10,9 @@ export function isValidSize(sizeMm: number): boolean {
 }
 
 export function isValidThickness(thicknessMm: number): boolean {
-  if (!Number.isFinite(thicknessMm) || thicknessMm < 1.6 || thicknessMm > 8) return false
-  const steps = Math.round((thicknessMm - 1.6) / 0.2)
-  return Math.abs(thicknessMm - (1.6 + steps * 0.2)) < 1e-6
+  if (!Number.isFinite(thicknessMm) || thicknessMm < 1 || thicknessMm > 8) return false
+  const steps = Math.round((thicknessMm - 1) / 0.2)
+  return Math.abs(thicknessMm - (1 + steps * 0.2)) < 1e-6
 }
 
 export function isFaceRingValid(widthMm: number, heightMm: number, ring: Ring): boolean {
